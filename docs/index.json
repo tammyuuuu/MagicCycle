@@ -953,7 +953,7 @@
     "date": "2026-11-27",
     "status": "buy",
     "action": "买入",
-    "reason": "价格已突破16日均线的上方2%进入买入阶段，尚未跌到下方2%；本期新资金可买入。",
+    "reason": "下一交易日为观察期第1/7天，可买入；已有持仓继续持有。",
     "risk_level": "normal",
     "metrics": {
       "price": 1.447,
@@ -970,8 +970,8 @@
       "volatility": 0.03566894749159592,
       "atr": 0.07327190298075419,
       "volume_ratio": 1.4949189014166706,
-      "valuation_percentile": null,
-      "ma16": 1.3245624999999999
+      "ma16": 1.3245624999999999,
+      "valuation_percentile": null
     },
     "details": {
       "trend": "weak",
@@ -982,81 +982,77 @@
       "holding": false,
       "holding_return": null,
       "parameters": {
-        "valuation_years": 5,
-        "entry_percentile": 30,
-        "exit_percentile": 90,
         "ma_window": 16,
         "price_buffer": 0.02,
-        "valuation_lag": 1
+        "window_sessions": 7
       },
       "data_warning": null,
       "fundamental_data_available": null,
       "strategy_mode": "broad_individual",
-      "strategy_id": "trend16_buffer2",
-      "strategy_version": "star50_buffer_v2",
+      "strategy_id": "trend16_buffer2_event7",
+      "strategy_version": "star50_event7_v3",
+      "activated_on": "2026-11-29",
+      "previous_version": "star50_buffer_v2",
+      "post_activation": {},
+      "last_event_date": "2026-11-27",
+      "new_buy_event": true,
+      "next_window_day": 1,
+      "legacy_target": 1.0,
+      "target_exposure": 1.0,
       "legacy": null,
       "enabled_decisions": [
         "buy",
         "watch",
         "exit"
       ],
-      "strategy_options": {},
-      "valuation": null,
-      "valuation_options": {},
       "new_money_fraction": 0.5,
+      "strategy_options": {},
+      "valuation_options": {},
       "strategy_presentation": {
-        "title": "16日均线缓冲",
-        "method": "收盘高于MA16的102%时进入；不高于MA16的98%时退出；缓冲区内保持原阶段。",
-        "version": "star50_buffer_v2",
+        "title": "16日均线 · 新买点后7个交易日",
+        "method": "原策略新买点刷新7个交易日观察期，期间维持买入提示；期满根据最新收盘判断退出。",
+        "version": "star50_event7_v3",
         "backtest": {
           "start": "2020-12-08",
-          "end": "2026-10-30",
-          "annual_pct": 14.487158157767954,
+          "end": "2026-11-27",
+          "annual_pct": 15.639482517892667,
           "annual_method": "CAGR",
-          "max_drawdown_pct": 23.56330356699675,
-          "total_pct": 121.91486476510045,
-          "orders": 58,
-          "note": "10万元固定本金；次日开盘，单边0.1%滑点、佣金万一最低5元，空仓现金收益0。历史条件模拟。"
+          "max_drawdown_pct": 32.95,
+          "total_pct": 138.04,
+          "orders": 57,
+          "fees_yuan": 782.55,
+          "note": "10万元固定本金，次日开盘、100份整数、单边滑点0.1%、佣金万一最低5元。"
         }
       }
     },
     "decision_basis": [
       [
-        "入场条件",
-        "收盘高于16日均价的102%才进入买入阶段"
+        "入场",
+        "原策略从空仓转为买入，下一交易日起连续7日可买入。"
       ],
       [
-        "退出条件",
-        "收盘不高于16日均价的98%才退出"
+        "退出",
+        "第7日收盘恢复判断，仅当最新收盘不高于MA16的98%时退出。"
       ],
       [
-        "缓冲区",
-        "上下2%之间保持原有行情许可，避免围绕均线反复交易"
-      ],
-      [
-        "策略阶段",
-        "允许本期新资金买入，已有持仓不必重复交易"
+        "当前状态",
+        "下一交易日为观察期第1/7天，可买入；已有持仓继续持有。"
       ]
     ],
     "decision_conditions": [
       {
-        "condition": "入场条件",
-        "result": "收盘高于16日均价的102%才进入买入阶段",
+        "condition": "入场",
+        "result": "原策略从空仓转为买入，下一交易日起连续7日可买入。",
         "met": null
       },
       {
-        "condition": "退出条件",
-        "result": "收盘不高于16日均价的98%才退出",
+        "condition": "退出",
+        "result": "第7日收盘恢复判断，仅当最新收盘不高于MA16的98%时退出。",
         "met": null
       },
       {
-        "condition": "缓冲区",
-        "result": "上下2%之间保持原有行情许可，避免围绕均线反复交易",
-        "met": null
-      },
-      {
-        "condition": "策略阶段",
-        "result": "允许本期新资金买入，已有持仓不必重复交易",
+        "condition": "当前状态",
+        "result": "下一交易日为观察期第1/7天，可买入；已有持仓继续持有。",
         "met": null
       }
     ]
