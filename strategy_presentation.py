@@ -26,9 +26,14 @@ def presentation(summary, years=5):
     if code == '510300':
         title += f' · {years}年估值参考'
     version = summary.get('details', {}).get('strategy_version')
+    if code == '588000' and version == 'star50_event7_v3':
+        title = '16日均线 · 新买点后7个交易日'
+        method = '原策略新买点刷新7个交易日观察期，期间维持买入提示；期满根据最新收盘判断退出。'
     out = dict(title=title, method=method, version=version, backtest=None)
     try:
         asset = json.loads(RESULTS.read_text(encoding='utf8'))['assets'][code]
+        if code == '588000' and version != asset['version']:
+            out['backtest'] = asset.get('comparison', {}).get(version)
         if asset['version'] == version:
             out['backtest'] = asset['backtests'].get(str(years)) or asset['backtests'].get('default')
     except (OSError, ValueError, KeyError, TypeError):

@@ -98,17 +98,31 @@
       }
     },
     "588000": {
-      "version": "star50_buffer_v2",
+      "version": "star50_event7_v3",
       "backtests": {
         "5": {
           "start": "2020-12-08",
-          "end": "2026-10-30",
-          "annual_pct": 14.487158157767954,
+          "end": "2026-11-27",
+          "annual_pct": 15.639482517892667,
           "annual_method": "CAGR",
-          "max_drawdown_pct": 23.56330356699675,
-          "total_pct": 121.91486476510045,
-          "orders": 58,
-          "note": "10万元固定本金；次日开盘，单边0.1%滑点、佣金万一最低5元，空仓现金收益0。历史条件模拟。"
+          "max_drawdown_pct": 32.95,
+          "total_pct": 138.04,
+          "orders": 57,
+          "fees_yuan": 782.55,
+          "note": "10万元固定本金，次日开盘、100份整数、单边滑点0.1%、佣金万一最低5元。"
+        }
+      },
+      "comparison": {
+        "star50_buffer_v2": {
+          "start": "2020-12-08",
+          "end": "2026-11-27",
+          "annual_pct": 12.241518406634366,
+          "annual_method": "CAGR",
+          "max_drawdown_pct": 32.22,
+          "total_pct": 99.22,
+          "orders": 62,
+          "fees_yuan": 877.44,
+          "note": "10万元固定本金，次日开盘、100份整数、单边滑点0.1%、佣金万一最低5元。"
         }
       }
     },
@@ -154,6 +168,7 @@
     "data_cache\\valuation_pb_000905_SH.csv": "47896d57d41f13f631f0fb9447473fc4c4cd6fb10fe95588a1919c438ed6a631",
     "data_cache\\etf_588000_tencent.csv": "b0de00109547d15d0ef56a8bd51cdcd00444eb2f3a4e70c05d935543a9977981",
     "data_cache\\etf_588170_tencent.csv": "f42c4c2ce463acaf6f0b6bc697ffbabec4cd07de8b08118703e5ea68b112da7e",
-    "research_xingxun_v2\\clean_v2\\000015.csv": "859707e0a1cdc3ddd4509495d1c4eb2d9fce14490d50e2626f171d80737e4db2"
+    "research_xingxun_v2\\clean_v2\\000015.csv": "859707e0a1cdc3ddd4509495d1c4eb2d9fce14490d50e2626f171d80737e4db2",
+    "reference_price_inputs\\star50_event7_20261127.csv": "795b5910ee7b5cac98e872b8a9dfca2d8036e220adbb45911da3b08806be1789"
   }
 }

@@ -51,6 +51,8 @@ class IndividualStrategyTests(unittest.TestCase):
         for code,index,key in [('510300','000300','pe5_confirmed_exit'),('510500','000905','low_value_or_trend120'),('588000','000688','ma20')]:
             prices, history, _ = load(code,index)
             item = self.item(code,history)
+            if code=='588000':
+                item = {**item,'broad_strategy':'trend16_buffer2'}  # frozen rollback parity
             rules,_ = candidate_rules(prices,history,code)
             if code=='510300':
                 from broad_signal_rules import signal_frame

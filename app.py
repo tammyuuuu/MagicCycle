@@ -175,6 +175,18 @@ def api_backtest():
     start = body.get("start", "20160101")
     try:
         df, item = _load_data(etf)
+        if etf == "588000":
+            from star50_event_strategy import ID, VERSION, OLD_VERSION, replay
+            version = body.get("version") or (VERSION if item["broad_strategy"] == ID else OLD_VERSION)
+            if version not in (VERSION, OLD_VERSION):
+                return jsonify({"error": "未知科创50版本"}), 400
+            result = replay(df, start or df.index[0], version)
+            if result is None:
+                return jsonify({"error": "所选区间没有可执行交易日"}), 400
+            metrics, _, trades = result
+            return jsonify(_as_plain(dict(ok=True, etf=etf, name=item["name"], strategy=metrics,
+                                           mode="backtest", engine=version, events=trades[-30:][::-1],
+                                           period=f"{metrics['start']} ~ {metrics['end']}", chart=None)))
         if item.get("asset_type") != "broad_etf" or item.get("strategy_mode") in ("us_monthly_trend", "broad_individual"):
             return jsonify({"error": "该标的不能套用宽基定投回测"}), 400
         if start:

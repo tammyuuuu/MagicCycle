@@ -34,6 +34,15 @@ def main():
    for filename in ('verified_daily.csv','schedule.csv'):
     source=GOLD_ROOT/filename
     hashes[str(source.relative_to(ROOT))]=hashlib.sha256(source.read_bytes()).hexdigest()
+  elif code=='588000' and item['broad_strategy']=='trend16_buffer2_event7':
+   from star50_event_strategy import VERSION, OLD_VERSION, replay
+   path=ROOT/'reference_price_inputs/star50_event7_20261127.csv'
+   prices=pd.read_csv(path,index_col='date',parse_dates=True)
+   hashes[str(path.relative_to(ROOT))]=hashlib.sha256(path.read_bytes()).hexdigest()
+   version=VERSION
+   tests['5'],curve,trades=replay(prices,prices.index[0])
+   old_summary=replay(prices,prices.index[0],OLD_VERSION)[0]
+   curve.to_csv(OUT/'588000_5_daily.csv');pd.DataFrame(trades).to_csv(OUT/'588000_5_trades.csv',index=False)
   elif item.get('strategy_mode')=='broad_individual':
    sid=item['broad_strategy'];version=COMBO_VERSION if code=='510500' else 'csi300_value_confirm_v2' if code=='510300' else 'star50_buffer_v2'
    if code!='588000':
@@ -62,6 +71,8 @@ def main():
    stats,curve,trades=backtest_partial(p,target,start,len(p),entry_allowed=entry,limit_pct=limit)
    tests['default']=pack(curve,version,len(trades));curve.to_csv(OUT/f'{code}_daily.csv');pd.DataFrame(trades).to_csv(OUT/f'{code}_trades.csv',index=False)
   assets[code]=dict(version=version,backtests=tests)
+  if code=='588000' and item['broad_strategy']=='trend16_buffer2_event7':
+   assets[code]['comparison']={OLD_VERSION:old_summary}
   bt=tests.get('5') or tests.get('default');report.append(dict(code=code,version=version,**bt))
  # Bond is a separate reinvested NAV buy-and-hold model, not an ETF timing strategy.
  path=ROOT/'research_xingxun_v2/clean_v2/000015.csv';b=pd.read_csv(path,index_col='date',parse_dates=True);v=b.tr/b.tr.iloc[0]/1.0008;curve=pd.DataFrame({'equity':100000*v},index=b.index)
