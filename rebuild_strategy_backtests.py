@@ -11,7 +11,7 @@ from research_broad_individual import execute
 from research_sector_partial_exit import backtest_partial
 from us_guidance import guidance_frame,VERSION as US_VERSION
 from gold_combination_strategy import ROOT as GOLD_ROOT, replay as replay_gold, backtest_summary,STRATEGY_VERSION as GOLD_VERSION
-from industry_strategy import partial_exit_targets,trend_positions,STRATEGY_VERSION as SECTOR_VERSION
+from industry_strategy import reclaim_frame, RECLAIM_VERSION
 
 ROOT=Path(__file__).resolve().parent;OUT=ROOT/'results/active_strategy_backtests'
 def main():
@@ -43,6 +43,13 @@ def main():
    tests['5'],curve,trades=replay(prices,prices.index[0])
    old_summary=replay(prices,prices.index[0],OLD_VERSION)[0]
    curve.to_csv(OUT/'588000_5_daily.csv');pd.DataFrame(trades).to_csv(OUT/'588000_5_trades.csv',index=False)
+  elif code=='588170':
+   from industry_strategy import replay, STRATEGY_VERSION as legacy_sector
+   version=item.get('industry_profile',{}).get('exit_rule',legacy_sector)
+   tests['default'],curve,trades=replay(p,p.index[0],version)
+   other_sector=legacy_sector if version==RECLAIM_VERSION else RECLAIM_VERSION
+   sector_comparison=replay(p,p.index[0],other_sector)[0]
+   curve.to_csv(OUT/'588170_daily.csv');pd.DataFrame(trades).to_csv(OUT/'588170_trades.csv',index=False)
   elif item.get('strategy_mode')=='broad_individual':
    sid=item['broad_strategy'];version=COMBO_VERSION if code=='510500' else 'csi300_value_confirm_v2' if code=='510300' else 'star50_buffer_v2'
    if code!='588000':
@@ -67,10 +74,12 @@ def main():
   else:
    if code in ['513500','513100']:
     f=guidance_frame(p.close);target=f.target;entry=f.entry_allowed;version=US_VERSION;start=int(np.flatnonzero(f.ready)[0])+1;limit=.10
-   else:target=partial_exit_targets(p.close);entry=trend_positions(p.close);version=SECTOR_VERSION;start=20;limit=.20
+   else:
+    f=reclaim_frame(p);target=f.target;entry=f.entry_allowed;version=RECLAIM_VERSION;start=20;limit=.20
    stats,curve,trades=backtest_partial(p,target,start,len(p),entry_allowed=entry,limit_pct=limit)
    tests['default']=pack(curve,version,len(trades));curve.to_csv(OUT/f'{code}_daily.csv');pd.DataFrame(trades).to_csv(OUT/f'{code}_trades.csv',index=False)
   assets[code]=dict(version=version,backtests=tests)
+  if code=='588170':assets[code]['comparison']={other_sector:sector_comparison}
   if code=='588000' and item['broad_strategy']=='trend16_buffer2_event7':
    assets[code]['comparison']={OLD_VERSION:old_summary}
   bt=tests.get('5') or tests.get('default');report.append(dict(code=code,version=version,**bt))

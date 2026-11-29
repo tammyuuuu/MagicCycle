@@ -26,13 +26,17 @@ def presentation(summary, years=5):
     if code == '510300':
         title += f' · {years}年估值参考'
     version = summary.get('details', {}).get('strategy_version')
+    if code == '588170' and version == 'sector_ma20_breakdown_reclaim_v3':
+        title = '20日均线与五日低点退出'
+        method = ('高于MA20时进入或恢复。收盘不高于MA20且触及此前五日最低收盘时减半；'
+                  '其后线下收盘低于减半信号日收盘才清仓。退出后五个交易日内收盘超过退出信号日最高价也可买回。')
     if code == '588000' and version == 'star50_event7_v3':
         title = '16日均线 · 新买点后7个交易日'
         method = '原策略新买点刷新7个交易日观察期，期间维持买入提示；期满根据最新收盘判断退出。'
     out = dict(title=title, method=method, version=version, backtest=None)
     try:
         asset = json.loads(RESULTS.read_text(encoding='utf8'))['assets'][code]
-        if code == '588000' and version != asset['version']:
+        if code in ('588000','588170') and version != asset['version']:
             out['backtest'] = asset.get('comparison', {}).get(version)
         if asset['version'] == version:
             out['backtest'] = asset['backtests'].get(str(years)) or asset['backtests'].get('default')

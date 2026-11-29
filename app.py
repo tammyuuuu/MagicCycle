@@ -175,11 +175,16 @@ def api_backtest():
     start = body.get("start", "20160101")
     try:
         df, item = _load_data(etf)
-        if etf == "588000":
-            from star50_event_strategy import ID, VERSION, OLD_VERSION, replay
-            version = body.get("version") or (VERSION if item["broad_strategy"] == ID else OLD_VERSION)
+        if etf in ("588000","588170"):
+            if etf == "588000":
+                from star50_event_strategy import ID, VERSION, OLD_VERSION, replay
+                default = VERSION if item["broad_strategy"] == ID else OLD_VERSION
+            else:
+                from industry_strategy import RECLAIM_VERSION as VERSION, STRATEGY_VERSION as OLD_VERSION, replay
+                default = item.get("industry_profile", {}).get("exit_rule", OLD_VERSION)
+            version = body.get("version") or default
             if version not in (VERSION, OLD_VERSION):
-                return jsonify({"error": "未知科创50版本"}), 400
+                return jsonify({"error": "未知策略版本"}), 400
             result = replay(df, start or df.index[0], version)
             if result is None:
                 return jsonify({"error": "所选区间没有可执行交易日"}), 400

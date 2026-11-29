@@ -127,17 +127,31 @@
       }
     },
     "588170": {
-      "version": "sector_ma20_partial_v2",
+      "version": "sector_ma20_breakdown_reclaim_v3",
       "backtests": {
         "default": {
           "start": "2025-05-09",
           "end": "2026-10-30",
-          "annual_pct": 62.67467952028678,
+          "annual_pct": 88.74703353950414,
+          "max_drawdown_pct": 33.86,
+          "total_pct": 155.34,
+          "orders": 36,
+          "fees_yuan": 369.07,
           "annual_method": "CAGR",
-          "max_drawdown_pct": 30.356249628156473,
-          "total_pct": 105.04311801268025,
+          "note": "10万元，次日开盘，单边滑点0.1%，佣金万一最低5元。"
+        }
+      },
+      "comparison": {
+        "sector_ma20_partial_v2": {
+          "start": "2025-05-09",
+          "end": "2026-10-30",
+          "annual_pct": 62.67467952028678,
+          "max_drawdown_pct": 30.36,
+          "total_pct": 105.04,
           "orders": 49,
-          "note": "10万元固定本金；次日开盘，单边0.1%滑点、佣金万一最低5元，空仓现金收益0。历史条件模拟。"
+          "fees_yuan": 456.29,
+          "annual_method": "CAGR",
+          "note": "10万元，次日开盘，单边滑点0.1%，佣金万一最低5元。"
         }
       }
     },

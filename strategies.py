@@ -278,6 +278,9 @@ def _analyze_asset(df, item, holding=None, overrides=None, sell_rules=None):
                        below_days=legacy['below_days'],
                        insufficient_history=insufficient, enabled_decisions=['buy','watch','reduce','exit'])
         metrics['ma20'] = legacy['ma20']
+        if legacy['strategy_version'] == industry_strategy.RECLAIM_VERSION:
+            details.update(activated_on=industry_strategy.RECLAIM_ENABLED,
+                           previous_version=industry_strategy.STRATEGY_VERSION)
     elif asset == 'macro_asset':
         import gold_quotes
         import gold_combination_strategy
@@ -306,8 +309,12 @@ def _analyze_asset(df, item, holding=None, overrides=None, sell_rules=None):
     elif asset=='sector_etf':
         checks=[]
         line=f"{p['ma_fast']}日均线"
-        if insufficient:
+        if details['data_warning']:
+            record(reason, None)
+        elif insufficient:
             record(f"判断前提：至少{p['min_history']}个有效交易日，当前{len(c)}个",None)
+        elif legacy['strategy_version'] == industry_strategy.RECLAIM_VERSION:
+            record(reason, True)
         elif status=='buy':
             record(f"买入条件：收盘价转到{line}上方；减半后恢复时只买回减掉的部分",True)
         elif status=='reduce':

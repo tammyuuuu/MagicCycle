@@ -17,7 +17,8 @@ TARGET_ETFS = [
     {"code": "588000", "name": "科创50ETF",  "index": "科创50", "asset_type": "broad_etf", "strategy_mode": "broad_individual", "broad_strategy": "trend16_buffer2_event7"},
     {"code": "588170", "name": "科创半导体ETF华夏",
      "index": "上证科创板半导体材料设备主题",
-     "strategy_type": "industry", "asset_type": "sector_etf"},
+     "strategy_type": "industry", "asset_type": "sector_etf",
+     "industry_profile": {"exit_rule": "sector_ma20_breakdown_reclaim_v3"}},
     # 其他常用宽基（按需放开注释）：
     # {"code": "510050", "name": "上证50ETF",   "index": "上证50"},
     # {"code": "159915", "name": "创业板ETF",   "index": "创业板指"},
