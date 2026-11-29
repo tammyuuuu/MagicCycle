@@ -1065,7 +1065,7 @@
     "date": "2026-11-27",
     "status": "buy",
     "action": "买入",
-    "reason": "收盘价重新站上20日均线，出现买入信号；已有持仓不重复买入。",
+    "reason": "收盘高于20日均线，进入买入阶段。",
     "risk_level": "normal",
     "metrics": {
       "price": 0.739,
@@ -1093,11 +1093,12 @@
       "holding_return": null,
       "parameters": {
         "ma_fast": 20,
-        "min_history": 20
+        "min_history": 20,
+        "exit_rule": "sector_ma20_breakdown_reclaim_v3"
       },
       "data_warning": null,
       "fundamental_data_available": null,
-      "strategy_version": "sector_ma20_partial_v2",
+      "strategy_version": "sector_ma20_breakdown_reclaim_v3",
       "ma_window": 20,
       "above_ma": true,
       "fresh_entry": true,
@@ -1110,9 +1111,11 @@
         "reduce",
         "exit"
       ],
+      "activated_on": "2026-11-29",
+      "previous_version": "sector_ma20_partial_v2",
       "legacy": {
         "strategy_type": "industry",
-        "strategy_version": "sector_ma20_partial_v2",
+        "strategy_version": "sector_ma20_breakdown_reclaim_v3",
         "date": "2026-11-27",
         "close": 0.739,
         "ma20": 0.6834,
@@ -1123,43 +1126,46 @@
         "fresh_entry": true,
         "crossed_down": false,
         "target_exposure": 1.0,
+        "data_warning": null,
         "below_days": 0,
         "insufficient_history": false,
         "history_days": 400,
         "status": "buy",
         "action": "买入",
-        "reason": "收盘价重新站上20日均线，出现买入信号；已有持仓不重复买入。",
+        "reason": "收盘高于20日均线，进入买入阶段。",
         "profile": {
           "ma_fast": 20,
-          "min_history": 20
+          "min_history": 20,
+          "exit_rule": "sector_ma20_breakdown_reclaim_v3"
         }
       },
       "strategy_presentation": {
-        "title": "20日趋势分步退出",
-        "method": "转到MA20上方时买入；首次回到均线或下方减半，连续两日线下退出；减半后恢复线上只买回减掉部分。",
-        "version": "sector_ma20_partial_v2",
+        "title": "20日均线与五日低点退出",
+        "method": "高于MA20时进入或恢复。收盘不高于MA20且触及此前五日最低收盘时减半；其后线下收盘低于减半信号日收盘才清仓。退出后五个交易日内收盘超过退出信号日最高价也可买回。",
+        "version": "sector_ma20_breakdown_reclaim_v3",
         "backtest": {
           "start": "2025-05-09",
           "end": "2026-10-30",
-          "annual_pct": 62.67467952028678,
+          "annual_pct": 88.74703353950414,
+          "max_drawdown_pct": 33.86,
+          "total_pct": 155.34,
+          "orders": 36,
+          "fees_yuan": 369.07,
           "annual_method": "CAGR",
-          "max_drawdown_pct": 30.356249628156473,
-          "total_pct": 105.04311801268025,
-          "orders": 49,
-          "note": "10万元固定本金；次日开盘，单边0.1%滑点、佣金万一最低5元，空仓现金收益0。历史条件模拟。"
+          "note": "10万元，次日开盘，单边滑点0.1%，佣金万一最低5元。"
         }
       }
     },
     "decision_conditions": [
       {
-        "condition": "买入条件：收盘价转到20日均线上方；减半后恢复时只买回减掉的部分",
+        "condition": "收盘高于20日均线，进入买入阶段。",
         "met": true,
         "result": "满足"
       }
     ],
     "decision_basis": [
       [
-        "买入条件：收盘价转到20日均线上方；减半后恢复时只买回减掉的部分",
+        "收盘高于20日均线，进入买入阶段。",
         "满足"
       ]
     ]
