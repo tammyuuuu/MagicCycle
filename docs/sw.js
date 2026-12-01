@@ -1,5 +1,6 @@
 /* Generated release changes whenever exported content changes. */
-const RELEASE = '0980e677decf18ebb609';
+const RELEASE = 'cc3dea0f604050619ee5';
+let installedFiles=0;
 const CACHE = 'magiccycle-pwa-' + RELEASE;
 const ROOT = new URL('./', self.location.href);
 const PAGE = new URL('index.html', ROOT).href;
@@ -28,11 +29,15 @@ self.addEventListener('install', event => {
    }
    if(!response){
     const url=new URL(request.url);url.searchParams.set('release',RELEASE);
-    response=await fetch(url,{cache:'no-store'});
+    if(path.startsWith('assets/')||path.startsWith('ocr/')){
+     response=await fetch(request);
+     if(!response.ok||!await matches(response,manifest.hashes[path]))response=null;
+    }
+    if(!response)response=await fetch(url,{cache:'no-store'});
     if(!response.ok)throw Error('Incomplete release: '+path);
     if(!await matches(response,manifest.hashes[path]))throw Error('Release hash mismatch: '+path);
    }
-   await cache.put(request,response);
+   await cache.put(request,response);installedFiles++;
   }}
   try{const jobs=await Promise.allSettled([populate(),populate()]);
    for(const job of jobs)if(job.status==='rejected')throw job.reason;}
@@ -42,6 +47,7 @@ self.addEventListener('install', event => {
 });
 self.addEventListener('message',event=>{
  if(event.data?.type==='ACTIVATE_UPDATE')event.waitUntil(self.skipWaiting());
+ if(event.data?.type==='GET_INSTALL_PROGRESS')event.ports[0]?.postMessage({files:installedFiles});
  if(event.data?.type==='GET_RELEASE')event.ports[0]?.postMessage({version:RELEASE});
 });
 self.addEventListener('activate',event=>{
