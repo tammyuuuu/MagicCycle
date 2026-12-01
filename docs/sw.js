@@ -1,5 +1,5 @@
 /* Generated release changes whenever exported content changes. */
-const RELEASE = '491ee61c84afdbc86ae3';
+const RELEASE = '9462586dd126345f8eb7';
 let installedFiles=0;
 const CACHE = 'magiccycle-pwa-' + RELEASE;
 const ROOT = new URL('./', self.location.href);
@@ -27,19 +27,19 @@ self.addEventListener('install', event => {
    }
    if(!response){
     const url=new URL(request.url);url.searchParams.set('release',RELEASE);
-    const optionalModel=path.startsWith('ocr/');
-    const immutable=optionalModel||/^assets\/[\w-]+\.[a-f0-9]{16}\.js$/.test(path);
+    const lazyAsset=path.startsWith('ocr/')||/^assets\/(account-data|workspace|research|strategy-lab)\./.test(path);
+    const immutable=lazyAsset||/^assets\/[\w-]+\.[a-f0-9]{16}\.js$/.test(path);
     for(const source of immutable?[request.url,url.href]:[url.href,request.url]){
      const abort=new AbortController();
-     const timer=setTimeout(()=>abort.abort(),optionalModel?5000:60000);
+     const timer=setTimeout(()=>abort.abort(),lazyAsset?5000:60000);
      try{
       const result=await fetch(source,{signal:abort.signal,cache:source===url.href?'no-store':'default'});
       if(result.ok&&await matches(result,manifest.hashes[path])){response=result;break;}
      }catch{}finally{clearTimeout(timer);}
     }
-    // OCR can download and verify its own files on first use. A missing
-    // language pack must not strand a working ledger on an old application.
-    if(!response&&optionalModel)continue;
+    // Heavy modules are fetched on first use if a slow link cannot prefetch them.
+    // The shell and its initial scripts are required before activation.
+    if(!response&&lazyAsset)continue;
     if(!response)throw Error('Incomplete release: '+path);
    }
    await cache.put(request,response);installedFiles++;
@@ -74,7 +74,15 @@ async function cachedResponse(request,navigation){
  }
  if(stored)return stored;
  const response=await fetch(request);
- if(response.ok)await cache.put(key,response.clone());
+ if(response.ok){
+  const hash=new URL(request.url).pathname.match(/\.([a-f0-9]{16})\.js$/)?.[1];
+  if(hash){
+   const bytes=await response.clone().arrayBuffer();
+   const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+   if(!digest.startsWith(hash))throw Error('Application module checksum mismatch');
+  }
+  await cache.put(key,response.clone());
+ }
  return response;
 }
 self.addEventListener('fetch',event=>{
