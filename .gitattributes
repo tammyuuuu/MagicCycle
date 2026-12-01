@@ -4,3 +4,6 @@
 /research_xingxun_v1/** -text whitespace=cr-at-eol
 /research_xingxun_v2/** -text whitespace=cr-at-eol
 /docs/portfolio_data.json -text whitespace=cr-at-eol
+/docs/ocr/*.js text eol=lf
+/docs/ocr/*.wasm -text
+/docs/ocr/*.gz -text

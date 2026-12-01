@@ -112,14 +112,132 @@
   if(typeof window==='undefined')return;
   const {esc,preview,status}=window.XingxunWorkspace, $=id=>document.getElementById(id);
   const base=new URL(document.querySelector('[data-ocr-base]')?.dataset.ocrBase||'./ocr/',document.baseURI);
-  let library;
-  function init(){
-    if(!library)library=new Promise((res,rej)=>{
-      const script=document.createElement('script');script.src=new URL('tesseract.min.js',base);script.onload=res;script.onerror=()=>rej(Error('识别组件加载失败'));document.head.append(script);
-    }).catch(e=>{library=null;throw e;});return library;
+  const resources={
+    worker:{file:"worker.min.js",label:"Worker 脚本",size:111162,hash:"38645599043239c0eb6db08a6504a92dcdc292200535f3e9339cd77c4443b842"},
+    core:{file:"tesseract-core-lstm.js",label:"WASM 加载器",size:124747,hash:"48a3ee8e00924cb8c7f0cc0d099b1318fea120af56b3ee8fb3a70dd2311806c2"},
+    wasm:{file:"tesseract-core-lstm.wasm",label:"WASM 引擎",size:2871085,hash:"220e2e87551edccb85519796a170469f8ab2a8055216789e3b8b1ada18b7bc2b"},
+    chi_sim:{file:'chi_sim.traineddata.gz',label:'中文模型',size:1718768,hash:'b8a23f10c7de500891eb458a8adc9cc58ab7f242f08b7d149f5e9aea4ad5db7c'},
+    eng:{file:'eng.traineddata.gz',label:'数字校验模型',size:1961173,hash:'5bb8fe0a952a20e45644291951782a2c3712eab4f64c33f20ec18bb6d787e470'}
+  };
+  let active,urls=[];
+  function close(){
+    active?.abort();active=null;urls.forEach(URL.revokeObjectURL);urls=[];
+    $('ledgerScan').replaceChildren();$('ledgerScan').hidden=true;
   }
-  let urls=[];
-  function close(){urls.forEach(URL.revokeObjectURL);urls=[];$('ledgerScan').replaceChildren();$('ledgerScan').hidden=true;}
+  // The same deadline covers a silent worker, a stalled download and a blocked cache read.
+  function bounded(signal,label,operation,ms=90000){
+    return new Promise((resolve,reject)=>{
+      const cancel=()=>finish(reject,new DOMException('已取消','AbortError'));
+      const timer=setTimeout(()=>finish(reject,Error(label+'超时（'+ms/1000+' 秒）。请保持页面在前台后重试。')),ms);
+      function finish(done,value){clearTimeout(timer);signal.removeEventListener('abort',cancel);done(value);}
+      if(signal.aborted){cancel();return;}
+      signal.addEventListener('abort',cancel,{once:true});
+      Promise.resolve().then(operation).then(v=>finish(resolve,v),e=>finish(reject,e));
+    });
+  }
+  async function readResource(id,signal,show,refresh=false){
+    const {label,size,hash,file}=resources[id],url=new URL(file,base).href;
+    show('读取'+label);
+    // The service worker persists the verified public files. A content-keyed
+    // CacheStorage entry also supports a first visit without a controlling SW.
+    const key=url+'?sha256='+hash;
+    let cache,hit;
+    if(window.caches)try{
+      cache=await bounded(signal,'打开模型缓存',()=>caches.open('xingxun-ocr-models-v1'),3000);
+      if(!refresh)hit=await bounded(signal,'读取模型缓存',async()=>{
+        const pinned=await cache.match(key);
+        if(pinned)return pinned;
+        // An offline WebKit page can still read its release cache directly.
+        for(const name of (await caches.keys()).filter(k=>k.startsWith('magiccycle-pwa-')).reverse()){
+          const entry=await (await caches.open(name)).match(url);
+          if(entry)return entry;
+        }
+      },3000);
+    }catch{}
+    let response;
+    try{response=hit||await fetch(refresh?key:url,{signal,credentials:'same-origin',cache:refresh?'reload':'default'});}
+    catch(e){throw Error(file+' 读取失败：'+(e.message||e));}
+    if(!response.ok)throw Error(label+' HTTP '+response.status+' · '+file);
+    const bytes=new Uint8Array(size);let received=0;
+    function append(chunk){
+      if(received+chunk.length>size)throw Error(label+'大小异常，请刷新版本后重试');
+      bytes.set(chunk,received);received+=chunk.length;
+      show((hit?'读取缓存 · ':'读取')+label+' '+(received/1048576).toFixed(2)+' / '+(size/1048576).toFixed(2)+' MB',received/size);
+    }
+    if(response.body?.getReader){
+      const reader=response.body.getReader();
+      try{for(;;){const {done,value}=await reader.read();if(done)break;append(value);}}
+      finally{reader.releaseLock();}
+    }else append(new Uint8Array(await response.arrayBuffer()));
+    const digest=await crypto.subtle.digest('SHA-256',bytes);
+    if(received!==size||Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')!==hash){
+      if(hit&&!refresh&&!signal.aborted)return readResource(id,signal,show,true);
+      throw Error(label+'文件不完整或版本不匹配，请联网重试');
+    }
+    if(cache&&!hit)try{await bounded(signal,'保存模型缓存',()=>cache.put(key,new Response(bytes.slice())),3000);}catch{}
+    return bytes;
+  }
+  // Pinned Tesseract 6 worker messages. Owning the native Worker lets Safari
+  // cancel a job even before the engine or its language model has initialized.
+  async function openEngine(lang,signal,show){
+    if(typeof Worker!=='function'||typeof WebAssembly!=='object')throw Error('当前浏览器缺少 Worker 或 WebAssembly 支持，请用新版 Safari 打开');
+    const name=resources[lang].label;
+    const read=id=>bounded(signal,'读取'+resources[id].label,()=>readResource(id,signal,show),120000);
+    const script=await read('worker'),loader=await read('core'),wasm=await read('wasm');
+    // WebKit may bypass the page's offline cache for Worker scripts and
+    // importScripts. This worker executes only hash-verified, same-origin bytes.
+    const bindWasm=`
+      const bundledCore=self.TesseractCore;
+      self.addEventListener('message',event=>{
+        let bytes=event.data.payload.options.wasmBinary;
+        self.TesseractCore=options=>{
+          const instance=bundledCore({...options,wasmBinary:bytes});
+          bytes=null;
+          return instance;
+        };
+      },{once:true});
+    `;
+    const workerUrl=URL.createObjectURL(new Blob([loader,'\n;',bindWasm,'\n;',script],{type:'application/javascript'}));
+    let worker;
+    try{worker=new Worker(workerUrl);}catch(e){URL.revokeObjectURL(workerUrl);throw Error('Worker 无法启动：'+e.message);}
+    let sequence=0,pending,failure;
+    const stop=()=>{worker.terminate();URL.revokeObjectURL(workerUrl);signal.removeEventListener('abort',stop);};
+    signal.addEventListener('abort',stop,{once:true});
+    worker.onerror=e=>{e.preventDefault();failure=Error('Worker / WASM：'+(e.message||'脚本未载入或引擎已中止'));pending?.reject(failure);};
+    worker.onmessageerror=()=>{failure=Error('Worker 返回的数据无法读取');pending?.reject(failure);};
+    worker.onmessage=({data:m})=>{
+      if(!pending||m.jobId!==pending.id||signal.aborted)return;
+      if(m.status==='resolve')pending.resolve(m.data);
+      else if(m.status==='reject')pending.reject(Error(pending.label+'失败：'+String(m.data)));
+      else if(m.status==='progress'&&Number.isFinite(m.data?.progress)){
+        const n=Math.max(0,Math.min(1,m.data.progress));
+        const stage={'loading tesseract core':'载入 WASM 加载器','initializing tesseract':'编译并启动 WASM'}[m.data.status]||pending.label;
+        show(stage+' '+Math.round(n*100)+'%',n);
+      }
+    };
+    async function call(action,payload,label,transfer=[]){
+      show(label);if(failure)throw failure;
+      try{return await bounded(signal,label,()=>new Promise((resolve,reject)=>{
+        const id=String(++sequence);pending={id,label,resolve,reject};
+        worker.postMessage({workerId:'local-ocr',jobId:id,action,payload},transfer);
+      }));}finally{pending=null;}
+    }
+    try{
+      await call('load',{options:{lstmOnly:true,corePath:new URL('tesseract-core-lstm.js',base).href,wasmBinary:wasm}},'启动 Worker 和 WASM',[wasm.buffer]);
+      const bytes=await read(lang);
+      await call('loadLanguage',{langs:[{code:lang,data:bytes}],options:{cacheMethod:'none',lstmOnly:true,langPath:base.href}},'解压'+name,[bytes.buffer]);
+      await call('initialize',{langs:lang,oem:1,config:{}},'初始化'+name+'识别');
+      const params=lang==='chi_sim'?{tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'}:{tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789.,+-'};
+      await call('setParameters',{params},'配置'+name+'识别');
+      return {stop,async recognize(canvas,label,blocks=false){
+        const image=await bounded(signal,'读取截图像素',async()=>{
+          const blob=await new Promise((ok,no)=>canvas.toBlob(b=>b?ok(b):no(Error('截图像素无法读取')),'image/png'));
+          return new Uint8Array(await blob.arrayBuffer());
+        });
+        return call('recognize',{image,options:{},output:{text:true,blocks}},label,[image.buffer]);
+      }};
+    }catch(e){stop();throw e;}
+  }
   window.addEventListener('ledger-committed',close);
   const labels={method:'交易方式',cost:'持仓总成本（元）',channelTime:'平台时间（含时分秒）',startDate:'持有起日',returnPct:'清仓收益率（%）',postPct:'清仓后涨跌幅（%）',date:'数据日期',channel:'渠道 / 账户',code:'产品代码（如有）',name:'产品名称',quantity:'份额',value:'持仓市值（元）',amount:'成交金额（元）',price:'单位净值',order:'渠道订单号',flowFrom:'资金流区间起日',flow:'期末外部净入金（元）',reportedPnl:'渠道列示盈亏（元）'};
   function addRow(section,d){
@@ -148,15 +266,16 @@
   }
   async function readableImage(file){
     let bitmap,sourceUrl;
-    if(typeof createImageBitmap==='function')bitmap=await createImageBitmap(file);
-    else{
+    if(typeof createImageBitmap==='function')try{bitmap=await createImageBitmap(file);}catch{}
+    if(!bitmap){
       bitmap=new Image();sourceUrl=URL.createObjectURL(file);bitmap.src=sourceUrl;
-      try{await bitmap.decode();}finally{URL.revokeObjectURL(sourceUrl);}
+      try{await bitmap.decode();}catch{throw Error('图片解码失败，请选择可打开的 PNG 或 JPEG 截图');}finally{URL.revokeObjectURL(sourceUrl);}
     }
     const canvas=document.createElement('canvas');
-    const scale=Math.min(1,1800/bitmap.width);
-    canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);
+    const scale=Math.min(1,1800/bitmap.width,8192/bitmap.height,Math.sqrt(4000000/(bitmap.width*bitmap.height)));
+    canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
     const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    if(!ctx){bitmap.close?.();throw Error('截图处理内存不足，请单张重试');}
     ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();
     const pixels=ctx.getImageData(0,0,canvas.width,canvas.height),data=pixels.data;
     for(let y=0;y<canvas.height;y++){
@@ -182,19 +301,20 @@
     for(const r of window.XingxunWorkspace.load().records)if(/^\d{6}$/.test(r.code)&&normal(r.name)===normal(name))matches.add(r.code);
     return matches.size===1?[...matches][0]:'';
   }
-  async function checkNumbers(rows,data,canvas,worker){
-    const lines=(data.blocks||[]).flatMap(b=>b.paragraphs.flatMap(p=>p.lines));
+  async function checkNumbers(rows,lines,canvas,getCanvas,recognize){
     const text=l=>l.text.replace(/\s/g,'');
     async function cell(x1,x2,y1,y2){
       const sx=Math.max(0,Math.floor(canvas.width*x1)),sy=Math.max(0,Math.floor(y1));
       const width=Math.min(Math.ceil(canvas.width*x2)-sx,canvas.width-sx),height=Math.min(Math.ceil(y2)-sy,canvas.height-sy);
       if(height<3||width<3)return '';
       const crop=document.createElement('canvas');crop.width=width+24;crop.height=height+24;
-      const ctx=crop.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,crop.width,crop.height);
-      ctx.drawImage(canvas,sx,sy,width,height,12,12,width,height);
-      const result=await worker.recognize(crop);
-      const m=result.data.text.trim().match(/^(?:[^\d.,+−-]*)?([+−-]?(?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2})(?:[^\d.,]*)$/);
-      return m?m[1].replace(/,/g,'').replace('−','-'):'';
+      try{
+        const ctx=crop.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,crop.width,crop.height);
+        ctx.drawImage(await getCanvas(),sx,sy,width,height,12,12,width,height);
+        const result=await recognize(crop);
+        const m=result.text.trim().match(/^(?:[^\d.,+−-]*)?([+−-]?(?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2})(?:[^\d.,]*)$/);
+        return m?m[1].replace(/,/g,'').replace('−','-'):'';
+      }finally{crop.width=crop.height=1;}
     }
     if(rows[0]?.type==='holding'&&rows[0].channel==='支付宝'&&lines.some(l=>text(l).includes('我的持有'))){
       for(const row of rows){
@@ -245,43 +365,73 @@
   async function scan(files){
     close();$('ledgerPreview').hidden=true;
     const box=$('ledgerScan');box.hidden=false;
-    box.innerHTML='<h3>核对截图</h3><p data-progress role="status"></p><div data-list></div><div class="actions"><button class="btn" data-preview disabled>预览入账</button><button class="btn gray" data-close disabled>取消</button></div>';
-    box.scrollIntoView();const list=box.querySelector('[data-list]'),progress=box.querySelector('[data-progress]');
-    let worker,digitWorker;
+    const controller=new AbortController(),{signal}=controller;active=controller;
+    box.dataset.ocrState='running';
+    box.innerHTML='<h3>核对截图</h3><p data-progress role="status"></p><progress data-meter max="1" aria-label="当前步骤进度"></progress><div data-list></div><div class="actions"><button class="btn" data-preview disabled>预览入账</button><button class="btn gray" data-retry hidden>重试</button><button class="btn gray" data-close>取消</button></div>';
+    box.scrollIntoView();const list=box.querySelector('[data-list]'),progress=box.querySelector('[data-progress]'),meter=box.querySelector('[data-meter]');
+    const previewButton=box.querySelector('[data-preview]');
+    let ready=false,engine;
+    function show(label,fraction){
+      if(signal.aborted)return;
+      progress.textContent=label;
+      if(Number.isFinite(fraction))meter.value=fraction;else meter.removeAttribute('value');
+    }
+    box.querySelector('[data-close]').onclick=()=>{close();$('ledgerPreview').hidden=true;};
+    box.querySelector('[data-retry]').onclick=()=>scan(files);
     try{
-      progress.textContent='正在加载本地中文识别模型…';
-      await init();worker=await Tesseract.createWorker('chi_sim',1,{workerPath:new URL('worker.min.js',base).href,corePath:new URL('tesseract-core-lstm.wasm.js',base).href,langPath:base.href,workerBlobURL:false});
-      digitWorker=await Tesseract.createWorker('eng',1,{workerPath:new URL('worker.min.js',base).href,corePath:new URL('tesseract-core-lstm.wasm.js',base).href,langPath:base.href,workerBlobURL:false});
-      await digitWorker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789.,+-'});
+      engine=await openEngine('chi_sim',signal,show);
+      const pages=[];
       for(const [i,file] of files.entries()){
-        progress.textContent='正在识别 '+(i+1)+' / '+files.length;
+        const step='截图 '+(i+1)+' / '+files.length;
+        show(step+' · 读取图片');
+        const canvas=await bounded(signal,'解码截图',()=>readableImage(file));
+        try{
+          const data=await engine.recognize(canvas,step+' · 文字识别',true);
+          const drafts=parse(data.text,file.name);
+          const lines=(data.blocks||[]).flatMap(b=>b.paragraphs.flatMap(p=>p.lines)).map(l=>({
+            text:l.text,bbox:l.bbox,words:l.words.map(w=>({symbols:(w.symbols||[]).filter(s=>s.text==='元').map(s=>({text:s.text,bbox:s.bbox}))}))
+          }));
+          pages.push({file,text:data.text,drafts,lines,width:canvas.width,height:canvas.height});
+        }finally{canvas.width=canvas.height=1;}
+      }
+      // Release the Chinese WASM heap before opening the digit engine, and only
+      // decode the current image again if this layout has numeric cells to verify.
+      engine.stop();engine=null;
+      for(const [i,page] of pages.entries()){
+        let canvas;
+        const getCanvas=async()=>canvas||=await bounded(signal,'解码金额截图',()=>readableImage(page.file));
+        try{
+          await checkNumbers(page.drafts,page.lines,page,getCanvas,async crop=>{
+            if(!engine)engine=await openEngine('eng',signal,show);
+            return engine.recognize(crop,'截图 '+(i+1)+' / '+files.length+' · 金额校验');
+          });
+        }finally{if(canvas)canvas.width=canvas.height=1;}
+      }
+      if(signal.aborted)return;
+      for(const {file,text,drafts} of pages){
         const entry=document.createElement('section'),url=URL.createObjectURL(file);urls.push(url);
-        entry.innerHTML='<h4>'+esc(file.name)+'</h4><details><summary>查看原图与识别文字</summary><img style="max-width:100%" alt="渠道原图"><pre></pre></details><div data-rows></div><button class="link-button" type="button">添加本图中的记录</button>';
-        entry.querySelector('img').src=url;list.append(entry);
+        entry.innerHTML='<h4>'+esc(file.name)+'</h4><details><summary>查看原图与识别文字</summary><img loading="lazy" style="max-width:100%" alt="渠道原图"><pre></pre></details><div data-rows></div><button class="link-button" type="button">添加本图中的记录</button>';
+        entry.querySelector('img').src=url;entry.querySelector('pre').textContent=text;list.append(entry);
         const rows=entry.querySelector('[data-rows]');
         entry.querySelector('button').onclick=()=>addRow(rows,{});
-        try{
-          const canvas=await readableImage(file);
-          await worker.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});
-          const {data}=await worker.recognize(canvas,{},{text:true,blocks:true});entry.querySelector('pre').textContent=data.text;
-          const drafts=parse(data.text,file.name);
-          await checkNumbers(drafts,data,canvas,digitWorker);
-          if(!drafts.length)rows.textContent='未读到已确认的成交，可展开原图核对。';
-          for(const d of drafts){
-            if(!d.code&&d.name)d.code=exactNameCode(d.name);
-            if(!d.name&&d.code)d.name=window.WORKSPACE_DATA?.fund_names?.[d.code]||'';
-            addRow(rows,d);
-          }
-        }catch(e){entry.querySelector('pre').textContent='识别失败，请对照原图填写';addRow(rows,{});}
+        if(!drafts.length)rows.textContent='未读到可入账记录，可展开原图核对。';
+        for(const d of drafts){
+          if(!d.code&&d.name)d.code=exactNameCode(d.name);
+          if(!d.name&&d.code)d.name=window.WORKSPACE_DATA?.fund_names?.[d.code]||'';
+          addRow(rows,d);
+        }
       }
-      progress.textContent='请逐条核对。列表截图可添加多条记录；缺失字段留空。';
-      box.querySelector('[data-preview]').disabled=false;
-    }catch(e){progress.textContent='本地识别未完成：'+(e?.message||String(e));}
-    finally{if(worker)await worker.terminate();if(digitWorker)await digitWorker.terminate();box.querySelector('[data-close]').disabled=false;}
-    box.querySelector('[data-close]').onclick=()=>{close();$('ledgerPreview').hidden=true;};
+      show('已完成 '+files.length+' 张截图，请逐条核对后预览。',1);
+      ready=true;box.dataset.ocrState='ready';previewButton.disabled=false;
+    }catch(e){
+      if(signal.aborted)return;
+      const phase=progress.textContent;controller.abort();
+      box.dataset.ocrState='failed';list.replaceChildren();box.querySelector('[data-retry]').hidden=false;
+      progress.textContent='本地识别失败 · '+phase+'。'+(e?.message||String(e))+(navigator.onLine?'':'（当前离线）');
+    }finally{engine?.stop();if(active===controller)meter.hidden=true;}
     box.oninput=()=>$('ledgerPreview').hidden=true;
     box.onclick=e=>{if(e.target.closest('[data-rows] button,section>button'))$('ledgerPreview').hidden=true;};
-    box.querySelector('[data-preview]').onclick=async()=>{try{
+    previewButton.onclick=async()=>{if(!ready||signal.aborted)return;try{
       const records=[];
       for(const row of list.querySelectorAll('fieldset')){
         const get=k=>row.querySelector('[name="'+k+'"]').value.trim(),kind=get('type');
@@ -315,6 +465,5 @@
       preview({...PersonalLedger.empty(),records});
     }catch(e){progress.textContent=e.message;status(e.message);}};
   }
-  $('ledgerShots').onchange=async e=>{const input=e.target,files=[...input.files];input.value='';if(!files.length)return;input.disabled=true;try{await scan(files);}catch(e){status(e.message);}finally{input.disabled=false;}};
+  $('ledgerShots').onchange=e=>{const input=e.target,files=[...input.files];input.value='';if(files.length)scan(files).catch(e=>status(e.message));};
 })();
-

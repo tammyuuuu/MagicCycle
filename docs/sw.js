@@ -1,5 +1,5 @@
 /* Generated release changes whenever exported content changes. */
-const RELEASE = '9faefb2062dfed1944aa';
+const RELEASE = 'c4e45b4902038a703875';
 const CACHE = 'magiccycle-pwa-' + RELEASE;
 const ROOT = new URL('./', self.location.href);
 const PAGE = new URL('index.html', ROOT).href;
@@ -10,22 +10,31 @@ self.addEventListener('install', event => {
   const manifest=await response.json();
   if(manifest.version!==RELEASE)throw Error('Deployment still publishing; retain previous version');
   const cache=await caches.open(CACHE);
-  try{await Promise.all(manifest.files.map(async path=>{
+  const previous=(await caches.keys()).filter(k=>k.startsWith('magiccycle-pwa-')&&k!==CACHE).reverse();
+  async function matches(response,hash){
+   const bytes=await response.clone().arrayBuffer();
+   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('')===hash;
+  }
+  const files=manifest.files.values();
+  async function populate(){for(const path of files){
    const request=new Request(new URL(path,ROOT),{cache:'reload'});
    let response;
-   // Unchanged, content-addressed research is reused without another download.
-   if(/^assets\/[\w-]+\.[a-f0-9]{16}\.js$/.test(path)){
-    for(const name of (await caches.keys()).filter(k=>k.startsWith('magiccycle-pwa-')&&k!==CACHE)){
-     response=await (await caches.open(name)).match(request);if(response)break;
+   // Reuse unchanged OCR and application assets only after checking their bytes.
+   if(path.startsWith('ocr/')||/^assets\/[\w-]+\.[a-f0-9]{16}\.js$/.test(path)){
+    for(const name of previous){
+     const saved=await (await caches.open(name)).match(request);
+     if(saved&&await matches(saved,manifest.hashes[path])){response=saved;break;}
     }
    }
-   response=response||await fetch(request);
-   if(!response.ok)throw Error('Incomplete release: '+path);
-   const bytes=await response.clone().arrayBuffer();
-   const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
-   if(hash!==manifest.hashes[path])throw Error('Release hash mismatch: '+path);
+   if(!response){
+    response=await fetch(request);
+    if(!response.ok)throw Error('Incomplete release: '+path);
+    if(!await matches(response,manifest.hashes[path]))throw Error('Release hash mismatch: '+path);
+   }
    await cache.put(request,response);
-  }));}
+  }}
+  try{const jobs=await Promise.allSettled([populate(),populate()]);
+   for(const job of jobs)if(job.status==='rejected')throw job.reason;}
   catch(error){await caches.delete(CACHE);throw error;}
   // Updates wait for the user's refresh action; first install activates normally.
  })());
