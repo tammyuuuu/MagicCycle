@@ -12,7 +12,50 @@
     const timestamp=s=>s.match(/(20\d{2}-\d{2}-\d{2})\s*([012]\d:[0-5]\d:[0-5]\d)/);
     const priceText=s=>s.match(/(?<![\d.,])[+−-]?((?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2})元/)?.[1]?.replace(/,/g,'')||'';
     const fundName=s=>s.replace(/^[“”"'|:：·]+/,'').replace(/[“”"'|]+$/,'').replace(/详情$/,'');
+    function labelValue(rows,label){
+      const i=rows.findIndex(s=>s.startsWith(label));
+      if(i<0)return '';
+      const value=rows[i].slice(label.length).replace(/^[:：]/,'');
+      if(value)return value;
+      const next=rows[i+1]||'';
+      return /^(?:确认|申请|单位净值|转[出入](?:基金|金额)|手续费|退回金额|订单号|到账状态)/.test(next)?'':next;
+    }
+    const readNumber=(rows,label)=>labelValue(rows,label).match(/^[^\d+-]*([0-9]+(?:,[0-9]{3})*(?:\.\d+)?)(?![\d.,])(?:元|份|\(|$)/)?.[1]?.replace(/,/g,'')||'';
+    if(plain.some(s=>s.startsWith('转出基金'))&&plain.some(s=>s.startsWith('转入基金'))){
+      if(/已撤销|转换失败|待确认|确认中/.test(heading))return [];
+      const out=plain.findIndex(s=>s.startsWith('转出基金')),into=plain.findIndex(s=>s.startsWith('转入基金'));
+      if(into<=out)return [];
+      const order=labelValue(plain,'订单号').match(/^[A-Za-z0-9-]+$/)?.[0]||'';
+      const when=timestamp(labelValue(plain,'申请时间')),date=when?.[1]||'';
+      const channel=/余额宝|支付宝/.test(heading)?'支付宝':/理财通|零钱通|微信/.test(heading)?'微信':'';
+      return ['出','入'].map((dir,i)=>{
+        const section=i?plain.slice(into):plain.slice(out,into);
+        const nav=labelValue(section,'单位净值');
+        return {type:'trade',receipt:'conversion',side:i?'switchIn':'switchOut',channel,order,
+          date,channelTime:when?date+' '+when[2]:'',submittedDate:date,
+          name:labelValue(section,'转'+dir+'基金'),counterparty:labelValue(plain,i?'转出基金':'转入基金'),
+          quantity:readNumber(section,'确认转'+dir+'份额'),price:nav.match(/^(\d+\.\d+)(?=\(|$)/)?.[1]||'',
+          amount:readNumber(section,'转'+dir+'金额'),fee:i?'':readNumber(plain,'手续费')||readNumber(plain,'转换手续费'),
+          refund:i?'':readNumber(plain,'退回金额'),navDay:nav.match(/\((\d{2}-\d{2})\)/)?.[1]||''};
+      });
+    }
     const isWx=/腾讯理财通|买入成功|取出成功|定投成功|分红到账|所有月份/.test(heading);
+    if(/(?:交易|记录|买入|卖出|赎回|取出)详情/.test(heading)&&!/清仓记录详情/.test(heading)&&/确认份额|成交份额|确认金额|成交金额|到账金额/.test(heading)){
+      if(/撤单|已撤销|失败|待确认|确认中|处理中/.test(heading))return [];
+      const first=(...keys)=>keys.map(k=>labelValue(plain,k)).find(Boolean)||'';
+      const num=(...keys)=>keys.map(k=>readNumber(plain,k)).find(Boolean)||'';
+      const side=/卖出|赎回|取出/.test(heading)?'sell':/买入|申购|定投/.test(heading)?'buy':'';
+      if(side){
+        const when=timestamp(first('申请时间','交易时间'));
+        const confirmed=dateOf(first('确认日期','确认时间','成交时间'));
+        const submitted=dateOf(first('申请时间','交易时间'))||when?.[1]||'';
+        return [{type:'trade',side,channel:/支付宝|余额宝/.test(heading)?'支付宝':/微信|零钱通|理财通/.test(heading)?'微信':'',
+          name:first('基金名称','产品名称','买入基金','卖出基金','赎回基金'),code:first('基金代码','产品代码').match(/^\d{6}$/)?.[0]||code,
+          date:confirmed||submitted,confirmedDate:confirmed,submittedDate:submitted,channelTime:!confirmed&&when?when[1]+' '+when[2]:'',
+          amount:num('确认金额','成交金额','实际到账','到账金额'),quantity:num('确认份额','成交份额'),price:num('确认净值','单位净值','成交净值'),
+          fee:num('手续费','交易费用'),order:first('订单号','交易单号','流水号')}];
+      }
+    }
     if(/清仓记录详情/.test(heading)&&/金额\/份额/.test(heading)){
       const rows=[];
       for(let i=plain.findIndex(s=>s.includes('金额/份额'))+1;i<plain.length-1;i++){
@@ -27,15 +70,38 @@
       }
       if(rows.length)return rows;
     }
+    if(/清仓分析/.test(heading)&&/清仓明细/.test(heading)){
+      const rows=[];
+      for(let i=1;i<lines.length;i++){
+        const dates=plain[i-1].match(/20\d\d-\d\d-\d\d/g);
+        const m=lines[i].match(/^(.+?)\s+([+−-]?[\d,]+\.\d{2})\s+([+−-]?[\d.]+)%\s+([+−-]?[\d.]+)%/);
+        if(dates?.length!==2||!m)continue;
+        rows.push({type:'cycle',receipt:'closedList',channel:'支付宝',name:fundName(m[1].replace(/\s/g,'')),startDate:dates[0],date:dates[1],
+          reportedPnl:m[2].replace(/[,]/g,'').replace('−','-'),returnPct:m[3].replace('−','-'),postPct:m[4].replace('−','-')});
+      }
+      return rows;
+    }
     if(/交易记录|交易明细/.test(heading)&&!/清仓记录详情/.test(heading)){
-      const starts=plain.flatMap((s,i)=>/^(买入|卖出|取出|定投|分红)(?!成功|到账|计划|方式|失败|到)/.test(s)&&s.length>2?[i]:[]);
+      const starts=plain.flatMap((s,i)=>/^(转换|买入|卖出|取出|定投|分红)(?!成功|到账|计划|方式|失败|到)/.test(s)&&s.length>2?[i]:[]);
       const rows=[];
       for(const [j,i] of starts.entries()){
-        const block=plain.slice(i,starts[j+1]),first=block[0],kind=first.match(/^(买入|卖出|取出|定投|分红)/)[0];
+        const block=plain.slice(i,starts[j+1]),first=block[0],kind=first.match(/^(转换|买入|卖出|取出|定投|分红)/)[0];
         if(/失败|已撤单|已撤销|待确认|处理中/.test(block.join('')))continue;
         if(isWx&&!/成功|分红到账/.test(block.join('')))continue;
         if(!isWx&&!first.includes('基金'))continue;
         const when=timestamp(block.join('\n')),amount=priceText(first);
+        if(kind==='转换'){
+          const title=fundName(plain.find(s=>s.endsWith('详情')&&s.length>3)||'');
+          const parts=first.split(/(?:->|→|至)/);
+          if(!when||parts.length!==2)continue;
+          const from=fundName(parts[0].replace(/^.*?基金[|丨]/,''));
+          const into=fundName(parts[1].replace(/[\d,.]+份.*$/,'')||block[1]||'');
+          if(!from||!into||![from,into].includes(title))continue;
+          rows.push({type:'trade',side:title===into?'switchIn':'switchOut',receipt:'conversionList',channel:'支付宝',name:title,code,
+            counterparty:title===into?from:into,displayedShares:first.match(/([\d,]+\.\d+)份/)?.[1]?.replace(/,/g,'')||'',
+            date:when[1],channelTime:when[1]+' '+when[2]});
+          continue;
+        }
         const raw=first.slice(kind.length).replace(/^.*?基金[|丨]/,'').replace(/[+−-]?[\d,.]+元.*$/,'');
         let name=fundName(raw);
         if(!isWx)name=fundName(plain.find(s=>s.endsWith('详情')&&s.length>3)||name);
@@ -82,14 +148,14 @@
     const platform=platformRows(lines,filename);if(platform)return platform;
     const heading=lines.join(' '),channel=/支付宝/.test(heading)?'支付宝':/微信|理财通/.test(heading)?'微信':'';
     if(/清仓记录详情/.test(heading)){
-      const dates=heading.match(/(20\d\d-\d\d-\d\d)\s*[.…·~至—-]+\s*(20\d\d-\d\d-\d\d)/);
+      const dates=heading.match(/(20\d\d-\d\d-\d\d)(?:\s*[.…·~至—-]+\s*|\s+)(20\d\d-\d\d-\d\d)/);
       if(dates){
         const totals=heading.match(/清仓收益\s*\/\s*率\s*([+-]?\d+(?:\.\d+)?)\s+([+-]?\d+(?:\.\d+)?)\s*%/);
         const subscribed=heading.match(/申购金额\s*([\d.]+)\s*元/)?.[1];
         const rate=totals?.[2];
         const plausible=rate!=null&&(!Number(subscribed)||Math.abs(Number(totals[1])/Number(subscribed)*100-Number(rate))<0.05);
         const name=lines.find(line=>!line.includes('记录详情')&&line.endsWith('详情'))?.replace(/\s*详情$/,'').replace(/\s+([A-Z])$/,'$1').trim()||'';
-        return [{type:'cycle',channel,code:filename.match(/^(\d{6})[-_]\d+\./)?.[1]||'',name,startDate:dates[1],date:dates[2],reportedPnl:totals?String(Number(totals[1])):'',returnPct:plausible?String(Number(rate)):''}];
+        return [{type:'cycle',channel:channel||'支付宝',code:filename.match(/^(\d{6})[-_]\d+\./)?.[1]||'',name,startDate:dates[1],date:dates[2],reportedPnl:totals?String(Number(totals[1])):'',returnPct:plausible?String(Number(rate)):''}];
       }
     }
     const marker=lines.flatMap((line,i)=>codeOf(line)?[i]:[]);
@@ -108,7 +174,46 @@
         reportedPnl:s.match(/(?:持有盈亏|持仓盈亏|持仓收益|持有收益)\s*(?:[（(]元[）)])?\s*[:：]?\s*([+-]?[\d,]+(?:\.\d+)?)(?![\d.,]|\s*[%万亿])/)?.[1]?.replace(/,/g,'')||'',price:number('成交净值|确认净值|单位净值'),order:s.match(/(?:订单号|交易单号|流水号)\s*[:：]?\s*([A-Za-z0-9-]+)/)?.[1]||''};
     });
   }
-  if(typeof module!=='undefined')module.exports={parse};
+  const normalName=v=>String(v||'').normalize('NFKC').replace(/\s/g,'').toUpperCase();
+  function sameFund(a,b){
+    if(a.code&&b.code&&/^\d{6}$/.test(a.code)&&/^\d{6}$/.test(b.code))return a.code===b.code;
+    return !!a.name&&normalName(a.name)===normalName(b.name||b.code?.replace(/^名称\//,''));
+  }
+  function matches(d,records){
+    const compatible=records.filter(r=>r.type===d.type&&(!d.channel||d.channel===r.channel)&&
+      (d.type!=='trade'||r.side===d.side&&!(d.order&&r.order&&d.order!==r.order)));
+    if(d.order&&d.channel){
+      const items=compatible.filter(r=>r.order===d.order&&(!d.code&&!d.name||sameFund(d,r)));
+      if(items.length)return {items,exact:items.length===1};
+    }
+    const group=compatible.filter(r=>sameFund(d,r));
+    const eq=(r,k)=>d[k]!=null&&d[k]!==''&&r[k]!=null&&Number(d[k])===r[k];
+    const exact=group.filter(r=>{
+      if(!d.channel||!d.date||r.date!==d.date)return false;
+      if(d.type==='cycle')return r.startDate===d.startDate;
+      if(d.type==='holding')return true;
+      if(d.type!=='trade')return false;
+      if(r.channelTime&&d.channelTime)return r.channelTime===d.channelTime;
+      return eq(r,'amount')||eq(r,'quantity');
+    });
+    if(exact.length)return {items:exact,exact:exact.length===1};
+    if(d.type==='cycle'&&d.channel&&d.date){
+      const plausible=compatible.filter(r=>r.date===d.date&&eq(r,'reportedPnl')&&(!d.code||sameFund(r,d)));
+      if(plausible.length)return {items:plausible,exact:false};
+    }
+    if(!group.length&&d.type==='trade'&&!d.code){
+      const evidence=compatible.filter(r=>d.date&&r.date===d.date&&
+        (d.channelTime&&d.channelTime===r.channelTime||eq(r,'amount')&&eq(r,'quantity')));
+      if(evidence.length)return {items:evidence,exact:false};
+    }
+    return {items:group.filter(r=>{
+      if(d.type==='trade')return (d.date===r.date||d.date===r.submittedDate||d.submittedDate===r.date||!d.date&&d.timeHint&&r.channelTime?.slice(4)===d.timeHint.slice(4))&&
+        !(d.channelTime&&r.channelTime&&d.channelTime!==r.channelTime);
+      if(d.type==='holding')return !d.date&&eq(r,'value');
+      return d.type==='cycle'&&(r.startDate===d.startDate||r.date===d.date);
+    }),exact:false};
+  }
+  if(typeof module!=='undefined')module.exports={parse,matches};
   if(typeof window==='undefined')return;
   const {esc,preview,status}=window.XingxunWorkspace, $=id=>document.getElementById(id);
   const base=new URL(document.querySelector('[data-ocr-base]')?.dataset.ocrBase||'./ocr/',document.baseURI);
@@ -227,7 +332,7 @@
       const bytes=await read(lang);
       await call('loadLanguage',{langs:[{code:lang,data:bytes}],options:{cacheMethod:'none',lstmOnly:true,langPath:base.href}},'解压'+name,[bytes.buffer]);
       await call('initialize',{langs:lang,oem:1,config:{}},'初始化'+name+'识别');
-      const params=lang==='chi_sim'?{tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'}:{tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789.,+-'};
+      const params=lang==='chi_sim'?{tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'}:{tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789.,+-:()/'};
       await call('setParameters',{params},'配置'+name+'识别');
       return {stop,async recognize(canvas,label,blocks=false){
         const image=await bounded(signal,'读取截图像素',async()=>{
@@ -239,30 +344,114 @@
     }catch(e){stop();throw e;}
   }
   window.addEventListener('ledger-committed',close);
-  const labels={method:'交易方式',cost:'持仓总成本（元）',channelTime:'平台时间（含时分秒）',startDate:'持有起日',returnPct:'清仓收益率（%）',postPct:'清仓后涨跌幅（%）',date:'数据日期',channel:'渠道 / 账户',code:'产品代码（如有）',name:'产品名称',quantity:'份额',value:'持仓市值（元）',amount:'成交金额（元）',price:'单位净值',order:'渠道订单号',flowFrom:'资金流区间起日',flow:'期末外部净入金（元）',reportedPnl:'渠道列示盈亏（元）'};
-  function addRow(section,d){
-    const row=document.createElement('fieldset');row.innerHTML='<legend>待核对记录</legend><div class="ledger-fields"><label>记录类型<select name="type"><option value="">请选择</option><option value="cycle">已清仓持有周期</option><option value="equity">完整投资账户估值</option><option value="holding">持仓快照</option><option value="closed">已清仓快照</option><option value="buy">实际买入</option><option value="sell">实际卖出</option><option value="switchIn">转换入</option><option value="switchOut">转换出</option><option value="dividend">现金分红</option><option value="reinvest">红利再投</option></select></label>'+Object.entries(labels).map(([k,v])=>'<label>'+v+'<input name="'+k+'" '+(['flowFrom','date','startDate'].includes(k)?'type="date"':['flow','reportedPnl','returnPct','postPct'].includes(k)?'type="number" step="any"':['quantity','value','price','amount','cost'].includes(k)?'type="number" min="0" step="any"':'type="text"')+' value="'+esc(typeof d[k]==='string'&&d[k].startsWith('+')?d[k].slice(1):d[k])+'"></label>').join('')+'</div><label data-opening><input type="checkbox" name="opening"> 确认为从零持仓开始买入</label><label data-exit><input type="checkbox" name="fullExit"> 确认本笔为全部赎回</label><button class="link-button" type="button">移除此条</button>';
-    const kind=row.querySelector('select');
-    kind.value=d.type==='trade'?(d.dividendMode==='reinvest'?'reinvest':d.side):d.type==='holding'&&d.quantity==='0'?'closed':d.type||'';
-    function update(){
-      const trade=['buy','sell','switchIn','switchOut','dividend','reinvest'].includes(kind.value);
-      row.querySelector('[name=cost]').parentElement.hidden=kind.value!=='holding';
-      row.querySelector('[name=channelTime]').parentElement.hidden=!trade;
-      row.querySelector('[name=method]').parentElement.hidden=!trade;
-      row.querySelector('[data-exit]').hidden=kind.value!=='sell';
-      for(const k of ['order','amount','value','quantity'])row.querySelector('[name="'+k+'"]').parentElement.hidden=k==='value'?trade:k==='quantity'?kind.value==='closed':!trade;
-      const equity=kind.value==='equity';
-      row.querySelector('[name=reportedPnl]').parentElement.hidden=equity||trade;
-      for(const k of ['channel','code','name','price'])row.querySelector('[name="'+k+'"]').parentElement.hidden=equity;
-      for(const k of ['flowFrom','flow'])row.querySelector('[name='+k+']').parentElement.hidden=!equity;
-      row.querySelector('[name=value]').parentElement.firstChild.textContent=equity?'全账户期末总值（含现金，元）':'持仓市值（元）';
-      if(equity)row.querySelector('[name=quantity]').parentElement.hidden=true;
-      const cycle=kind.value==='cycle';
-      for(const k of ['startDate','returnPct','postPct'])row.querySelector('[name='+k+']').parentElement.hidden=!cycle;
-      if(cycle)for(const k of ['quantity','value','price'])row.querySelector('[name='+k+']').parentElement.hidden=true;
-      row.querySelector('[data-opening]').hidden=kind.value!=='buy';
+  const labels={displayedShares:'列表所示份额',counterparty:'转换对方基金',confirmedDate:'确认日期',submittedDate:'申请日期',date:'记录日期',name:'基金名称',code:'基金代码',channel:'平台',amount:'金额（元）',quantity:'份额',price:'单位净值',value:'持仓市值（元）',reportedPnl:'渠道盈亏（元）',cost:'持仓成本（元）',startDate:'持有起日',returnPct:'清仓收益率（%）',postPct:'清仓后涨跌幅（%）',method:'交易方式',channelTime:'平台时间',pricingDate:'净值日期',fee:'手续费（元）',refund:'退回金额（元）',order:'订单号',flowFrom:'资金流区间起日',flow:'期末净入金（元）'};
+  const kinds={holding:'持仓快照',closed:'已清仓快照',cycle:'已清仓周期',buy:'买入',sell:'卖出',switchIn:'转换入',switchOut:'转换出',dividend:'现金分红',reinvest:'红利再投',equity:'账户估值'};
+  function addRow(section,d,records){
+    const row=document.createElement('fieldset');row.className='ocr-record';
+    row.innerHTML='<legend></legend><label>记录类型<select name="type"><option value="">请选择</option>'+Object.entries(kinds).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></label><div data-match></div><div class="ledger-fields" data-facts></div><details data-more><summary>更多凭证字段</summary><div class="ledger-fields"></div></details><label data-opening><input type="checkbox" name="opening"> 确认为从零持仓开始买入</label><label data-exit><input type="checkbox" name="fullExit"> 确认本笔为全部赎回</label><button class="link-button" type="button" data-remove>移除此条</button>';
+    const kind=row.querySelector('[name=type]');
+    const matchBox=row.querySelector('[data-match]'),more=row.querySelector('[data-more]'),facts=row.querySelector('[data-facts]');
+    const initial=d.type==='trade'?(d.dividendMode==='reinvest'?'reinvest':d.side):d.type==='holding'&&String(d.quantity)==='0'?'closed':d.type||'';
+    kind.value=initial;
+    const conversion=d.receipt==='conversion';row.dataset.receipt=d.receipt||'';
+    if(conversion){kind.disabled=true;row.querySelector('[data-remove]').hidden=true;}
+    let selected=null;
+    if(d.receipt==='conversionList'){
+      const note=document.createElement('small');note.textContent='列表所示份额单独保留，两端确认份额可由转换详情补全。';row.querySelector('legend').after(note);
     }
-    kind.onchange=update;update();row.querySelector('button').onclick=()=>row.remove();section.append(row);
+    const controls={};
+    for(const [k,title] of Object.entries(labels)){
+      const label=document.createElement('label'),input=document.createElement('input');
+      input.name=k;
+      if(['date','pricingDate','startDate','confirmedDate','submittedDate','flowFrom'].includes(k))input.type='date';
+      else if(['amount','quantity','displayedShares','price','fee','refund','value','cost','reportedPnl','returnPct','postPct','flow'].includes(k)){input.type='number';input.step='any';}
+      label.append(title,input);controls[k]=label;
+    }
+    function display(values){
+      const v=kind.value,trade=['buy','sell','switchIn','switchOut','dividend','reinvest'].includes(v);
+      const common=['channel','name','code','date'];
+      const fields=trade?[...common,...(v==='switchIn'||v==='switchOut'?['counterparty','displayedShares']:[]),'amount','quantity','price','confirmedDate','submittedDate','channelTime','pricingDate','fee','order','method',...(v==='switchOut'?['refund']:[])]:v==='cycle'?[...common,'startDate','reportedPnl','returnPct','postPct']:v==='equity'?['date','value','flowFrom','flow']:[...common,'value','reportedPnl','cost','quantity','price'];
+      const required=new Set(v==='equity'?['date','value']:['date','channel',...(!values.name&&!values.code?['name']:[]),...(v==='cycle'?['startDate']:[]),...(!values.amount&&!values.quantity&&!values.displayedShares&&trade?['amount']:[])]);
+      for(const [k,label] of Object.entries(controls)){
+        const input=label.lastChild,val=values[k]??'';
+        input.value=typeof val==='string'&&val.startsWith('+')?val.slice(1):val;
+        if(!fields.includes(k)){label.remove();continue;}
+        const missing=(required.has(k)||conversion&&['quantity','price','amount','order','pricingDate'].includes(k))&&input.value==='';
+        label.classList.toggle('ocr-needed',missing);
+        const secondary=['method','submittedDate','channelTime','order','counterparty','displayedShares'].includes(k);
+        (missing||input.value!==''&&!secondary||required.has(k)?facts:more.querySelector('div')).append(label);
+      }
+      row.querySelector('legend').textContent=[kinds[v]||'核对记录',values.name||values.code].filter(Boolean).join(' · ');
+      more.hidden=!more.querySelector('input');
+      row.querySelector('[data-opening]').hidden=v!=='buy';row.querySelector('[data-exit]').hidden=v!=='sell';
+    }
+    const candidates=matches(d,records);
+    function choose(r){
+      selected=r||null;row.dataset.match=r?.id||'';
+      const values={...d};
+      if(r){
+        for(const k of Object.keys(labels))if((values[k]==null||values[k]==='')&&r[k]!=null)values[k]=r[k];
+        if(r.reportedReturn!=null&&!values.returnPct)values.returnPct=+(r.reportedReturn*100).toFixed(6);
+        if(r.postExitReturn!=null&&!values.postPct)values.postPct=+(r.postExitReturn*100).toFixed(6);
+      }
+      display(values);
+      let notice=row.querySelector('[data-existing]');
+      if(notice)notice.remove();
+      const different=r&&Object.keys(labels).filter(k=>!['method','code'].includes(k)&&d[k]!=null&&d[k]!==''&&r[k]!=null&&String(d[k])!==String(r[k])&&!(typeof r[k]==='number'&&Number(d[k])===r[k]));
+      if(different?.length){
+        notice=document.createElement('small');notice.dataset.existing='';
+        notice.textContent='保留账本已有值 · '+different.map(k=>labels[k]+' '+r[k]+'（截图 '+d[k]+'）').join('、');matchBox.after(notice);
+      }
+    }
+    function option(label,value){return new Option(label,value);}
+    if(candidates.exact){
+      choose(candidates.items[0]);matchBox.textContent='已匹配账本 · 确认后补全空缺字段';
+    }else if(candidates.items.length){
+      const picker=document.createElement('select');picker.setAttribute('aria-label','选择匹配的账本记录');
+      picker.append(option('请选择已有记录或新增',''),...candidates.items.map(r=>option([r.channel,r.name||r.code,r.channelTime||r.date,r.amount??r.value??r.startDate,r.order].filter(Boolean).join(' · '),r.id)),option('作为新记录','+'));
+      picker.onchange=()=>{row.dataset.unresolved=picker.value?'':'1';choose(candidates.items.find(r=>r.id===picker.value));};
+      matchBox.append('可能对应多次记录，请核对',picker);row.dataset.unresolved='1';choose(null);
+    }else{
+      choose(null);
+      // A truncated name can narrow the search but can never select a fund.
+      const stem=normalName(d.name).replace(/[…。.…]+$/,'');
+      if(!d.code&&stem.length>=2){
+        const funds=new Map();
+        for(const r of records){
+          if(!r.code||!r.name||!r.channel||d.channel&&d.channel!==r.channel||!normalName(r.name).includes(stem))continue;
+          funds.set(JSON.stringify([r.channel,r.code]),r);
+        }
+        if(funds.size){
+          const picker=document.createElement('select');picker.setAttribute('aria-label','基金候选');
+          picker.append(option('请选择基金或保留原名称',''),...[...funds].map(([key,r])=>option([r.channel,r.name,r.code].join(' · '),key)),option('保留原名称','+'));
+          row.dataset.unresolved='1';
+          picker.onchange=()=>{
+            row.dataset.unresolved=picker.value?'':'1';
+            const fund=funds.get(picker.value);
+            if(fund){row.remove();addRow(section,{...d,channel:fund.channel,name:fund.name,code:fund.code},records);}
+          };matchBox.append(picker);
+        }
+      }
+    }
+    if(d.type==='trade'&&!selected?.cycleId){
+      const cycles=records.filter(c=>c.type==='cycle'&&c.channel===d.channel&&sameFund(d,c)&&d.date>=c.startDate&&d.date<=c.date);
+      if(cycles.length===1){
+        const note=document.createElement('small');note.textContent='持有周期 '+cycles[0].startDate+' 至 '+cycles[0].date;row.querySelector('legend').after(note);
+      }else if(cycles.length>1){
+        const picker=document.createElement('select');picker.name='cycleId';picker.setAttribute('aria-label','匹配持有周期');
+        picker.append(option('请选择持有周期',''),...cycles.map(c=>option(c.startDate+' 至 '+c.date,c.id)),option('暂不关联','+'));matchBox.after(picker);
+      }
+    }
+    kind.onchange=()=>{const current=Object.fromEntries(Object.keys(labels).map(k=>[k,controls[k].lastChild.value]));row.dataset.match='';row.dataset.unresolved='';matchBox.replaceChildren();display(current);};
+    row.oninput=e=>{
+      if(!e.target.name||e.target===kind)return;
+      if(selected&&['code','name','channel','date','channelTime','order'].includes(e.target.name)&&selected[e.target.name]&&e.target.value!==String(selected[e.target.name])){
+        row.dataset.match='';selected=null;matchBox.textContent='标识已修改，预览时重新核对';
+      }
+      e.target.parentElement.classList.remove('ocr-needed');
+    };
+    row.querySelector('[data-remove]').onclick=()=>row.remove();
+    section.append(row);
   }
   async function readableImage(file){
     let bitmap,sourceUrl;
@@ -303,7 +492,7 @@
   }
   async function checkNumbers(rows,lines,canvas,getCanvas,recognize){
     const text=l=>l.text.replace(/\s/g,'');
-    async function cell(x1,x2,y1,y2){
+    async function cell(x1,x2,y1,y2,raw=false){
       const sx=Math.max(0,Math.floor(canvas.width*x1)),sy=Math.max(0,Math.floor(y1));
       const width=Math.min(Math.ceil(canvas.width*x2)-sx,canvas.width-sx),height=Math.min(Math.ceil(y2)-sy,canvas.height-sy);
       if(height<3||width<3)return '';
@@ -312,9 +501,47 @@
         const ctx=crop.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,crop.width,crop.height);
         ctx.drawImage(await getCanvas(),sx,sy,width,height,12,12,width,height);
         const result=await recognize(crop);
+        if(raw)return result.text.trim().replace(/\s+/g,'');
         const m=result.text.trim().match(/^(?:[^\d.,+−-]*)?([+−-]?(?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2})(?:[^\d.,]*)$/);
         return m?m[1].replace(/,/g,'').replace('−','-'):'';
       }finally{crop.width=crop.height=1;}
+    }
+    if(rows[0]?.receipt==='closedList'){
+      const ranges=lines.filter(l=>(text(l).match(/20\d\d-\d\d-\d\d/g)||[]).length===2);
+      for(const r of rows){
+        const line=ranges.find(l=>text(l).includes(r.startDate)&&text(l).includes(r.date));
+        if(!line)continue;
+        const raw=await cell(0,Math.min(1,line.bbox.x1/canvas.width+.02),line.bbox.y0-3,line.bbox.y1+3,true);
+        const dates=raw.match(/20\d\d-\d\d-\d\d/g);
+        if(dates?.length===2){
+          if(r.startDate!==dates[0])r.startDate='';
+          if(r.date!==dates[1])r.date='';
+        }
+      }
+      return;
+    }
+    if(rows[0]?.receipt==='conversion'){
+      const right=l=>cell(.33,1,l.bbox.y0-4,l.bbox.y1+4,true);
+      const when=lines.find(l=>text(l).startsWith('申请时间')),orderLine=lines.find(l=>text(l).startsWith('订单号'));
+      const order=orderLine?await right(orderLine):'';
+      const digits=when?await right(when):'';
+      const stamp=digits.match(/^(20\d\d-\d\d-\d\d)(\d\d:\d\d:\d\d)$/);
+      for(const r of rows){
+        if(order&&r.order&&order!==r.order)r.order='';
+        // A date disagreement is only resolved when independent evidence agrees.
+        if(stamp&&(!r.channelTime||r.channelTime===stamp[1]+' '+stamp[2]||
+            r.order.startsWith(stamp[1].replaceAll('-',''))&&r.channelTime.slice(4)===stamp[1].slice(4)+' '+stamp[2])){
+          r.date=r.submittedDate=stamp[1];r.channelTime=stamp[1]+' '+stamp[2];
+        }else if((stamp&&r.date!==stamp[1])||/^20\d{6}/.test(r.order)&&!r.order.startsWith(r.date.replaceAll('-',''))){
+          r.timeHint=r.channelTime;r.date=r.submittedDate=r.channelTime='';
+        }
+      }
+      const navLines=lines.filter(l=>text(l).startsWith('单位净值'));
+      if(navLines.length===2)for(const [i,line] of navLines.entries()){
+        const r=rows[i],value=(await right(line)).match(/^(\d+\.\d+)\((\d\d-\d\d)\)$/);
+        if(value&&Number(value[1])===Number(r.price))r.navDay=value[2];
+      }
+      return;
     }
     if(rows[0]?.type==='holding'&&rows[0].channel==='支付宝'&&lines.some(l=>text(l).includes('我的持有'))){
       for(const row of rows){
@@ -408,17 +635,42 @@
         }finally{if(canvas)canvas.width=canvas.height=1;}
       }
       if(signal.aborted)return;
+      const account=window.XingxunWorkspace.load().records;
       for(const {file,text,drafts} of pages){
+        if(drafts[0]?.receipt==='conversion'){
+          // A second leg in the ledger can corroborate a misread year only
+          // with matching order date, clock and both fund identities.
+          for(const d of drafts.filter(x=>!x.date&&x.timeHint&&x.order)){
+            const options=account.filter(r=>r.type==='trade'&&r.channel===d.channel&&r.side===d.side&&sameFund(d,r)&&
+              normalName(r.counterparty)===normalName(d.counterparty)&&r.channelTime?.slice(4)===d.timeHint.slice(4)&&
+              d.order.startsWith(r.date.replaceAll('-','')));
+            if(options.length===1)for(const leg of drafts){
+              leg.date=leg.submittedDate=options[0].date;leg.channelTime=options[0].channelTime;
+            }
+          }
+          for(const d of drafts){
+            if(!d.date||!d.navDay)continue;
+            const date=d.date.slice(0,4)+'-'+d.navDay;
+            const gap=Date.parse(date)-Date.parse(d.date);
+            if(Number.isFinite(gap)&&new Date(date).toISOString().slice(0,10)===date&&gap>=0&&gap<=14*86400000)d.pricingDate=date;
+          }
+        }
         const entry=document.createElement('section'),url=URL.createObjectURL(file);urls.push(url);
         entry.innerHTML='<h4>'+esc(file.name)+'</h4><details><summary>查看原图与识别文字</summary><img loading="lazy" style="max-width:100%" alt="渠道原图"><pre></pre></details><div data-rows></div><button class="link-button" type="button">添加本图中的记录</button>';
         entry.querySelector('img').src=url;entry.querySelector('pre').textContent=text;list.append(entry);
         const rows=entry.querySelector('[data-rows]');
-        entry.querySelector('button').onclick=()=>addRow(rows,{});
-        if(!drafts.length)rows.textContent='未读到可入账记录，可展开原图核对。';
+        const type=drafts[0];
+        const title=type?.receipt==='conversion'?'基金转换':type?.type==='cycle'?'清仓分析':type?.type==='holding'?'持仓快照':type?.type==='trade'?(drafts.length>1?'交易明细':'交易记录'):'';
+        if(title)entry.querySelector('h4').textContent=title+' · '+file.name;
+        entry.dataset.filename=file.name;
+
+        entry.querySelector('button').onclick=()=>addRow(rows,{},account);
+        if(!drafts.some(d=>d.type))rows.textContent=/收益分析/.test(text)?'收益汇总未列成交或清仓日期，可展开查看原文。':'未读到可入账记录，可展开原图核对。';
         for(const d of drafts){
+          if(!d.type)continue;
           if(!d.code&&d.name)d.code=exactNameCode(d.name);
           if(!d.name&&d.code)d.name=window.WORKSPACE_DATA?.fund_names?.[d.code]||'';
-          addRow(rows,d);
+          addRow(rows,d,account);
         }
       }
       show('已完成 '+files.length+' 张截图，请逐条核对后预览。',1);
@@ -432,19 +684,33 @@
     box.oninput=()=>$('ledgerPreview').hidden=true;
     box.onclick=e=>{if(e.target.closest('[data-rows] button,section>button'))$('ledgerPreview').hidden=true;};
     previewButton.onclick=async()=>{if(!ready||signal.aborted)return;try{
-      const records=[];
+      const records=[],account=window.XingxunWorkspace.load().records;
+      const digest=async text=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))),x=>x.toString(16).padStart(2,'0')).join('');
+      function add(record,existing){
+        if(!existing){records.push(record);return;}
+        // Retain the original ID, notes and populated fields. Ignore empty OCR
+        // output. Any disagreement remains visible in the row before confirmation.
+        const extras=Object.fromEntries(Object.entries(record).filter(([k,v])=>!['id','source'].includes(k)&&existing[k]==null&&v!=null));
+        const sources=[...new Set([existing.source,record.source].filter(Boolean).flatMap(s=>s.split(/,\s*/)))];
+        records.push({...existing,...extras,...(Object.keys(extras).length&&sources.length?{source:sources.join(', ')}:{})});
+      }
       for(const row of list.querySelectorAll('fieldset')){
-        const get=k=>row.querySelector('[name="'+k+'"]').value.trim(),kind=get('type');
+        const get=k=>row.querySelector('[name="'+k+'"]')?.value.trim()||'',kind=get('type');
+        if(row.dataset.unresolved)throw Error('请先选择可能对应的账本记录，或确认作为新增');
+        const old=account.find(r=>r.id===row.dataset.match);
+        if(row.dataset.match&&!old)throw Error('匹配的记录已变更，请重新识别');
+        if(row.querySelector('[name=cycleId]')&&!get('cycleId'))throw Error('请选择持有周期或暂不关联');
+        if(!get('date'))throw Error('请核对标出的记录日期');
         if(!kind)throw Error('请为每条记录选择类型');
         if(kind==='cycle'){
           const name=get('name'),code=get('code')||(name?'名称/'+name:'');
-          const r={type:'cycle',channel:get('channel'),code,startDate:get('startDate'),date:get('date'),source:row.closest('section').querySelector('h4').textContent};
+          const r={type:'cycle',channel:get('channel'),code,startDate:get('startDate'),date:get('date'),source:row.closest('section').dataset.filename};
           if(name)r.name=name;
           r.id='cycle-'+JSON.stringify([r.channel,name||code,r.startDate,r.date]);
           if(get('reportedPnl')!=='')r.reportedPnl=Number(get('reportedPnl'));
           if(get('returnPct')!=='')r.reportedReturn=Number(get('returnPct'))/100;
           if(get('postPct')!=='')r.postExitReturn=Number(get('postPct'))/100;
-          records.push(r);continue;
+          add(r,old);continue;
         }
         if(kind==='equity'){
           if(!get('value'))throw Error('请核对全账户期末总值');
@@ -453,16 +719,41 @@
         const holding=['holding','closed'].includes(kind),r={type:holding?'holding':'trade',date:get('date'),channel:get('channel'),code:get('code')||(get('name')?'名称/'+get('name'):'')};
         if(get('name'))r.name=get('name');
         if(!holding){if(get('method'))r.method=get('method');r.side=kind==='reinvest'?'dividend':kind;if(r.side==='dividend')r.dividendMode=kind==='reinvest'?'reinvest':'cash';if(kind==='sell'&&row.querySelector('[name=fullExit]').checked)r.fullExit=true;if(get('channelTime'))r.channelTime=get('channelTime');if(get('order'))r.order=get('order');if(kind==='buy'&&row.querySelector('[name=opening]').checked)r.opening=true;}
-        for(const k of holding?['quantity','value','price','reportedPnl','cost']:['quantity','amount','price'])if(get(k)!=='')r[k]=Number(get(k));
+        for(const k of holding?['quantity','value','price','reportedPnl','cost']:['quantity','amount','price','refund','fee'])if(get(k)!=='')r[k]=Number(get(k));
         if(kind==='closed'){r.quantity=0;if(r.value>0)throw Error('已清仓市值应为零或留空');}
-        const identity=holding?[r.type,r.channel,r.code,r.date]:r.order?['order',r.channel,r.order]:[r.type,r.channel,r.code,r.channelTime||r.date,r.side,r.quantity,r.amount];
-        const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(identity)));
-        r.id='ocr-'+Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');
-        r.source=row.closest('section').querySelector('h4').textContent;
-        records.push(r);
+        if(!r.channel)throw Error('请确认平台');
+        if(!r.code)throw Error('请确认基金名称或代码');
+        if(!holding&&get('confirmedDate'))r.confirmedDate=get('confirmedDate');
+        if(!holding&&get('submittedDate'))r.submittedDate=get('submittedDate');
+        if(!holding&&get('counterparty'))r.counterparty=get('counterparty');
+        if(!holding&&get('displayedShares'))r.displayedShares=Number(get('displayedShares'));
+        if(!holding&&get('pricingDate'))r.pricingDate=get('pricingDate');
+        if(row.dataset.receipt==='conversion'){
+          const group=row.closest('[data-rows]');
+          const legs=[...group.querySelectorAll('fieldset[data-receipt=conversion]')];
+          const sibling=legs.find(f=>f!==row),other=k=>sibling?.querySelector('[name="'+k+'"]')?.value.trim()||'';
+          if(!sibling||r.channel!==other('channel')||get('order')!==other('order'))throw Error('请核对转换两端的平台和订单号');
+          if(!r.amount&&!r.quantity)throw Error('请核对转换确认份额或金额');
+          r.counterparty=other('name')||other('code');
+          if(!r.counterparty)throw Error('请核对转换对方基金');
+          const pair=legs.map(f=>['type','name','date','quantity','amount'].map(k=>f.querySelector('[name="'+k+'"]')?.value||''));
+          const prior=new Set(legs.map(f=>account.find(x=>x.id===f.dataset.match)?.conversionId).filter(Boolean));
+          if(prior.size>1)throw Error('两端指向不同的已有转换，请重新核对');
+          r.conversionId=[...prior][0]||'conversion-'+await digest(JSON.stringify([r.channel,r.order||pair]));
+          if(r.channelTime)r.submittedDate=r.channelTime.slice(0,10);
+        }
+        if(!holding&&!old?.cycleId){
+          const cycles=account.filter(c=>c.type==='cycle'&&c.channel===r.channel&&sameFund(c,r)&&r.date>=c.startDate&&r.date<=c.date);
+          const c=cycles.length===1?cycles[0]:cycles.find(c=>c.id===get('cycleId'));
+          if(c){r.cycleId=c.id;if(!/^\d{6}$/.test(r.code))r.code=c.code;}
+        }
+        const identity=holding?[r.type,r.channel,r.code,r.date]:r.order?['order',r.channel,r.order,...(['switchIn','switchOut'].includes(r.side)?[r.side]:[])]:[r.type,r.channel,r.code,r.channelTime||r.date,r.side,r.quantity,r.amount];
+        r.id='ocr-'+await digest(JSON.stringify(identity));
+        r.source=row.closest('section').dataset.filename;
+        add(r,old);
       }
       if(!records.length)throw Error('请至少保留一条记录');
-      preview({...PersonalLedger.empty(),records});
+      if(!signal.aborted)preview({...PersonalLedger.empty(),records});
     }catch(e){progress.textContent=e.message;status(e.message);}};
   }
   $('ledgerShots').onchange=e=>{const input=e.target,files=[...input.files];input.value='';if(files.length)scan(files).catch(e=>status(e.message));};

@@ -176,3 +176,26 @@ test('dated receipt and actual fee reconstruct shares, a conversion source quant
   assert.equal(L.tracking([{...buy,side:'switchIn',displayedShares:70}],nav).positions[0].quantity,null);
   assert.equal(L.tracking([{...buy,fee:undefined}],nav).positions[0].quantity,null);
 });
+test('a conversion receipt separates both confirmed legs and books the fee once',()=>{
+  const receipt=['支付宝 记录详情','转出基金 示例甲','申请转出份额 51份','确认转出份额 50份','单位净值 2.0000(01-06)','转出金额 100.00元',
+    '转入基金 示例乙','确认转入份额 49份','单位净值 2.0000(01-06)','转入金额 98.00元','手续费 0.50元','退回金额 1.50元','订单号 TEST-17','申请时间 2025-01-05 10:12:13'].join('\n');
+  const drafts=parse(receipt);
+  assert.deepEqual(drafts.map(r=>[r.side,r.name,r.quantity,r.price,r.amount,r.fee,r.refund,r.order,r.date]),[
+    ['switchOut','示例甲','50','2.0000','100.00','0.50','1.50','TEST-17','2025-01-05'],
+    ['switchIn','示例乙','49','2.0000','98.00','','','TEST-17','2025-01-05']]);
+  const legs=drafts.map((r,i)=>({type:'trade',id:r.side,side:r.side,channel:r.channel,date:r.date,code:'sample'+i,order:r.order,
+    conversionId:'test-pair',channelTime:r.channelTime,pricingDate:'2025-01-06',amount:+r.amount,quantity:+r.quantity,...(i?{}:{fee:+r.fee,refund:+r.refund})}));
+  const snapshot={type:'holding',id:'start',channel:'支付宝',code:'sample0',date:'2025-01-02',quantity:100,cost:120,value:120};
+  const result=merge([snapshot,...legs]);assert.equal(result.conflicts.length,0);
+  assert.equal(L.merge(result.ledger,{...L.empty(),records:legs}).duplicates.length,2);
+  assert.equal(L.tracking(result.ledger.records).fills.get('switchOut'),39.5);
+  assert.deepEqual(parse(receipt.replace('记录详情','转换失败')),[]);
+});
+test('holding and trade candidates stay separate by channel, time and direction',()=>{
+  const {matches}=require('./ledger_ocr'),d={type:'trade',side:'buy',name:'示例基金',channel:'微信',date:'2025-01-03',amount:'20.00'};
+  const base={...d,code:'sample',amount:20};
+  const options=[{...base,id:'first'},{...base,id:'second'},{...base,id:'other-account',channel:'支付宝'},{...base,id:'other-direction',side:'sell'}];
+  const found=matches(d,options);assert.equal(found.exact,false);assert.deepEqual(found.items.map(r=>r.id),['first','second']);
+  const single=matches({...d,channelTime:'2025-01-03 11:00:00'},options.slice(0,2).map((r,i)=>({...r,channelTime:'2025-01-03 '+(i?'12':'11')+':00:00'})));
+  assert.equal(single.exact,true);assert.equal(single.items[0].id,'first');
+});

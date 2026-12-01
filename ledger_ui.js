@@ -282,8 +282,9 @@
   }
   let fillProfits=new Map();
   function tradeInfo(t){
-    const dates=t.channelTime?'平台记录 '+t.channelTime:(t.submittedDate?'交易 '+t.submittedDate+' · ':'')+'确认 '+t.date;
+    const dates=t.channelTime?'平台记录 '+t.channelTime+(t.confirmedDate?' · 确认 '+t.confirmedDate:''):(t.submittedDate?'交易 '+t.submittedDate+' · ':'')+'确认 '+t.date;
     return '<div class="trade-detail"><b>'+esc(t.method||sideLabel[t.side])+'</b> · '+amountText(t.amount)+'<small>'+esc(dates)+' · 份额 '+units(t.quantity)+' · 净值 '+units(t.price)+'</small>'
+      +(t.conversionId?'<small>'+esc([t.pricingDate&&'净值日 '+t.pricingDate,t.fee!=null&&'手续费 '+money(t.fee)+' 元',t.refund!=null&&'退回 '+money(t.refund)+' 元',t.order&&'订单 '+t.order].filter(Boolean).join(' · '))+'</small>':'')
       +(t.displayedShares!=null?'<small>转换记录所示 '+units(t.displayedShares)+' 份</small>':'')
       +(t.counterparty?'<small>'+esc((t.side==='switchIn'?'转换自 ':'转换至 ')+t.counterparty)+'</small>':'')
       +(fillProfits.has(t.id)?'<small>本笔已实现 '+gain(fillProfits.get(t.id))+' 元</small>':'')+reviewLink(t.id,'逐笔复盘')+'</div>';

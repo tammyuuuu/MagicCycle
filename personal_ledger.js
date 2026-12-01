@@ -7,13 +7,13 @@
     channelPnl: ['valuationDate','valuationSource','channel','reportedPnl','source'],
     holding: ['valuationDate','valuationSource','stableFrom','zeroFeeBuyFrom','cost','dailyPnl','cumulativePnl','reportedReturn','source','channel','code','name','category','quantity','value','price','reportedPnl'],
     cycle: ['channel','code','name','startDate','reportedPnl','reportedReturn','postExitReturn','days','subscribed','redeemed','fees','dividends','fundReturn','benchmarkReturn','source'],
-    trade: ['pricingDate','reportedReturn','fullExit','dividendMode','channelTime','displayedShares','cycleId','submittedDate','source','method','counterparty','reportedPnl','channel','code','name','side','amount','quantity','price','fee','order','opening','signalCode'],
+    trade: ['conversionId','refund','confirmedDate','pricingDate','reportedReturn','fullExit','dividendMode','channelTime','displayedShares','cycleId','submittedDate','source','method','counterparty','reportedPnl','channel','code','name','side','amount','quantity','price','fee','order','opening','signalCode'],
     equity: ['value','flow','flowFrom'],
     signal: ['code','action','reason','version'],
     note: ['tradeId','reason','evaluation','lesson','next'],
     settings: ['budget','assets','ratio']
   };
-  const numeric = new Set(['cost','dailyPnl','cumulativePnl','displayedShares','reportedReturn','postExitReturn','days','subscribed','redeemed','fees','dividends','fundReturn','benchmarkReturn','amount','quantity','price','value','flow','fee','budget','reportedPnl','assets','ratio']);
+  const numeric = new Set(['refund','cost','dailyPnl','cumulativePnl','displayedShares','reportedReturn','postExitReturn','days','subscribed','redeemed','fees','dividends','fundReturn','benchmarkReturn','amount','quantity','price','value','flow','fee','budget','reportedPnl','assets','ratio']);
   const required = {
     nav:['code','price'],channelPnl:['channel','reportedPnl','source'],
     cycle:['channel','code','startDate'],holding:['channel','code'], trade:['channel','code','side'], equity:['value'],
@@ -38,7 +38,7 @@
     }
     if(required[type].some(k=>result[k]==null))throw Error(id+' 缺少必要字段');
     for(const k of ['valuationDate','pricingDate','stableFrom','zeroFeeBuyFrom']){
-      if(result[k]&&(!validDate(result[k])||result[k]>(result.valuationDate||date)))throw Error(id+' 估值或还原日期无效');
+      if(result[k]&&(!validDate(result[k])||result[k]>(result.valuationDate||result.confirmedDate||date)&&!(k==='pricingDate'&&result.channelTime&&isSwitch(result))))throw Error(id+' 估值或还原日期无效');
     }
     if((result.stableFrom||result.zeroFeeBuyFrom)&&!result.valuationSource)throw Error('历史还原需注明核对依据');
     if(type==='settings'&&(result.ratio>1||(result.assets==null)!==(result.ratio==null)||(result.assets!=null&&Math.abs(result.assets*result.ratio-result.budget)>.005001)))throw Error('预算与总资产及比例不一致');
@@ -47,6 +47,8 @@
     if(type==='holding'&&result.quantity==null&&result.value==null)throw Error('持仓需要市值或份额');
     if(type==='cycle'&&(!validDate(result.startDate)||result.startDate>date))throw Error('持有区间无效');
     if(type==='trade'){
+      if(result.confirmedDate&&(!validDate(result.confirmedDate)||result.confirmedDate<(result.submittedDate||date)))throw Error('确认日期早于平台交易或申请日期');
+      if(result.conversionId&&!isSwitch(result)||result.refund!=null&&result.side!=='switchOut')throw Error('转换关联或退款方向无效');
       if(result.fullExit&&!['sell','switchOut'].includes(result.side))throw Error('全额赎回标记仅适用于卖出');
       if(result.dividendMode&&(result.side!=='dividend'||!['cash','reinvest'].includes(result.dividendMode)))throw Error('分红方式无效');
       if(result.dividendMode==='cash'&&result.quantity>0)throw Error('现金分红不能增加份额');
@@ -59,11 +61,12 @@
     }
     return result;
   }
+  const isSwitch=r=>['switchIn','switchOut'].includes(r.side);
   function key(r){
     if(r.type==='cycle')return JSON.stringify(['cycle',r.channel,r.code,r.startDate,r.date]);
     if(r.type==='settings')return 'budget';
     if(r.type==='note')return JSON.stringify(['note',r.tradeId]);
-    if(r.type==='trade')return JSON.stringify(r.order?['order',r.channel,r.order]:['trade',r.id]);
+    if(r.type==='trade')return JSON.stringify(r.order?(isSwitch(r)?['order',r.channel,r.order,r.side]:['order',r.channel,r.order]):['trade',r.id]);
     return JSON.stringify([r.type,r.channel,r.code,r.date,r.version]);
   }
   function merge(base, file, choices=new Map(), checkSimilar=true){
@@ -104,15 +107,18 @@
         const sameReceipt=old.source&&old.source===r.source&&r.amount!=null&&r.quantity>0&&old.amount===r.amount&&old.quantity===r.quantity&&
           (trades.get(tradeGroup(r))||[]).filter(t=>t.amount===r.amount&&t.quantity===r.quantity).length===1;
         const sameFill=old.type==='trade'&&r.type==='trade'&&old.channel===r.channel&&old.code===r.code&&old.side===r.side&&old.date===r.date&&
-          ((old.order&&old.order===r.order)||sameReceipt||(old.channelTime&&old.channelTime===r.channelTime&&
+          ((isSwitch(r)&&old.channelTime&&old.channelTime===r.channelTime&&old.counterparty&&old.counterparty===r.counterparty&&
+            !(old.order&&r.order&&old.order!==r.order)&&(trades.get(tradeGroup(old))||[]).filter(t=>t.channelTime===r.channelTime&&t.counterparty===r.counterparty).length===1)||
+            (sameId===old&&!similar)||(old.order&&old.order===r.order)||sameReceipt||(old.channelTime&&old.channelTime===r.channelTime&&
             !(old.order&&r.order&&old.order!==r.order)&&(old.amount===r.amount&&r.amount!=null||old.quantity===r.quantity&&r.quantity!=null)));
         if(sameFill||['holding','channelPnl'].includes(r.type)&&old.type===r.type&&sameKey===old){
-          const facts=Object.keys(r).filter(k=>!['id','source','method','name'].includes(k));
+          const facts=Object.keys(r).filter(k=>!['id','source'].includes(k)&&(!['method','name'].includes(k)||old[k]==null));
           if(facts.every(k=>old[k]==null||old[k]===r[k])){
             const extras=Object.fromEntries(facts.filter(k=>old[k]==null).map(k=>[k,r[k]]));
             aliases.set(r.id,old.id);
             if(!Object.keys(extras).length){duplicates.push(r);continue;}
-            const enriched=validate({...old,...extras});
+            const sources=[...new Set([old.source,r.source].filter(Boolean).flatMap(s=>s.split(/,\s*/)))];
+            const enriched=validate({...old,...extras,...(sources.length?{source:sources.join(', ')}:{})});
             records[records.indexOf(old)]=enriched;keys.delete(key(old));keys.set(key(enriched),enriched);ids.set(old.id,enriched);
             if(old.type==='trade'){
               const members=trades.get(tradeGroup(old));members.splice(members.indexOf(old),1);indexTrade(enriched);
@@ -156,7 +162,8 @@
     for(const r of changes)if(r.type==='note'&&!['trade','cycle'].includes(ids.get(r.tradeId)?.type))throw Error('复盘引用的交易不存在 '+r.tradeId);
     for(const t of records.filter(r=>r.type==='trade'&&r.cycleId)){
       const c=ids.get(t.cycleId);
-      if(c?.type!=='cycle'||c.channel!==t.channel||c.code!==t.code||t.date<c.startDate||t.date>c.date)throw Error('交易与持有周期不符 '+t.id);
+      const sameProduct=c?.code===t.code||c?.code?.startsWith('名称/')&&c.name&&c.name===t.name;
+      if(c?.type!=='cycle'||c.channel!==t.channel||!sameProduct||t.date<c.startDate||t.date>c.date)throw Error('交易与持有周期不符 '+t.id);
     }
     const partial=base.coverage==='partial'||file.coverage==='partial';
     // Screenshot fragments travel with the backup but do not enter balances or cases.
@@ -274,6 +281,8 @@
           if(q>0){r.quantity=q;r.unitSource='成交金额、费用及计价净值';}
         }
       }
+      if(r.type==='trade'&&r.confirmedDate)r.date=r.confirmedDate;
+      else if(isSwitch(r)&&r.channelTime&&r.pricingDate>r.date)r.date=r.pricingDate;
       if(r.type!=='holding'){rows.push(r);continue;}
       // Observation dates may be later than the NAV on a platform screenshot.
       let undated=/未标估值日期/.test(r.source||'')&&!r.valuationDate;
@@ -397,7 +406,7 @@
             const valid=before!=null&&sold!=null&&sold<=before+1e-8&&(!r.fullExit||Math.abs(sold-before)<1e-8);
             const basis=valid&&before>0&&p.cost!=null?p.cost*Math.min(sold/before,1):r.fullExit&&before==null?p.cost:null;
             p.quantity=valid?sharesRound(Math.max(0,before-sold)):r.fullExit&&before==null?0:null;
-            realized=basis!=null&&r.amount!=null?r.amount-basis:null;
+            realized=basis!=null&&r.amount!=null?r.amount-basis-(r.side==='switchOut'&&r.conversionId?(r.fee??0):0):null;
             p.cost=p.quantity===0?0:basis==null?null:p.cost-basis;
           }
           if(!['buy','switchIn'].includes(r.side)){

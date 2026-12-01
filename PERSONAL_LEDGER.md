@@ -70,3 +70,6 @@ channel 可写「支付宝」「微信」或自定义账户名。同渠道多个
 持仓快照可保留渠道的昨日收益 dailyPnl、持有收益率 reportedReturn、该基金累计收益 cumulativePnl 及截图来源 source。渠道的累计收益可能已包含过去清仓收益。交易列表只有平台时间时使用 channelTime（YYYY-MM-DD HH:mm:ss）并以其日期作为 date，不将其解释为确认日；转换页面单独列出的份额可放入 displayedShares，不参与持仓份额推算。
 
 持仓可附 valuationDate（市值所属净值日）和 valuationSource（日期及核对依据）。stableFrom 表示已核对无份额变动的回推起日。zeroFeeBuyFrom 仅用于已核对完整的境内零申购费、T+1 申购区间，按平台时间、15 时截点及逐日净值还原，逐笔保留两位份额，并核对申购总成本与期末市值。确认前的空档保留。交易可附 pricingDate（实际计价日）及 fee（实际费用，可为零）。公开净值记录可附 action 标记除权、分红或折算风险，待账户侧证据明确后继续估值。微信截图观察日与净值日可分别保留。
+
+同一笔基金转换的两条成交共用 conversionId 和平台订单号，分别用 switchOut、switchIn 标明方向。quantity 是本基金的确认份额。转换详情的转出金额为渠道显示的总额，手续费 fee 和退回金额 refund 只保存在转出记录；退款属于转换差额。申请时间记为 channelTime，申请日记为 submittedDate；平台仅给出申请时间时 date 采用平台记录日，另以 pricingDate 保留各端实际净值日。预计完成时间不作为确认时间。
+交易详情明确给出确认日时可记录 confirmedDate，关联旧流水时保留原记录 ID 和平台时间。
