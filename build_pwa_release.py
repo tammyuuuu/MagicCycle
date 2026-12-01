@@ -9,7 +9,7 @@ def build_release(directory):
     root=Path(directory)
     bundle_file=root/'bundle-assets.json'
     bundles=json.loads(bundle_file.read_text(encoding='utf8')) if bundle_file.exists() else []
-    files=['index.html','pwa.js','manifest.webmanifest',
+    files=['index.html','update.html','pwa.js','manifest.webmanifest',
            'assets/brand-badge.png','assets/xingxun-serif-650.woff',
            'icons/apple-touch-icon.png','icons/icon-192.png','icons/icon-512.png','icons/favicon-32.png']
     files += ['ocr/'+name for name in ('worker.min.js','tesseract-core-lstm.js','tesseract-core-lstm.wasm',

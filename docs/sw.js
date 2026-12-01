@@ -1,11 +1,11 @@
 /* Generated release changes whenever exported content changes. */
-const RELEASE = '7853966ef55330024c9b';
+const RELEASE = '0980e677decf18ebb609';
 const CACHE = 'magiccycle-pwa-' + RELEASE;
 const ROOT = new URL('./', self.location.href);
 const PAGE = new URL('index.html', ROOT).href;
 self.addEventListener('install', event => {
  event.waitUntil((async()=>{
-  const response=await fetch(new URL('pwa-manifest.json',ROOT),{cache:'no-store'});
+  const response=await fetch(new URL('pwa-manifest.json?release='+RELEASE,ROOT),{cache:'no-store'});
   if(!response.ok)throw Error('Offline manifest unavailable');
   const manifest=await response.json();
   if(manifest.version!==RELEASE)throw Error('Deployment still publishing; retain previous version');
@@ -27,7 +27,8 @@ self.addEventListener('install', event => {
     }
    }
    if(!response){
-    response=await fetch(request);
+    const url=new URL(request.url);url.searchParams.set('release',RELEASE);
+    response=await fetch(url,{cache:'no-store'});
     if(!response.ok)throw Error('Incomplete release: '+path);
     if(!await matches(response,manifest.hashes[path]))throw Error('Release hash mismatch: '+path);
    }

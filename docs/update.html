@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星循 · 应用更新</title>
+<style>
+:root{font:16px system-ui,sans-serif;color:#243957;background:#f5f3ed}main{max-width:26rem;margin:8vh auto;padding:1.25rem;background:#fffefa;border-radius:14px}h1{font-size:1.35rem}p{line-height:1.55}dl{display:grid;grid-template-columns:auto 1fr;gap:.5rem 1rem}dd{margin:0;font-variant-numeric:tabular-nums}button,a{display:inline-block;padding:.65rem .9rem;border:0;border-radius:8px;font:inherit;text-decoration:none}button{background:#284469;color:white}a{color:#284469}button:disabled{opacity:.65}
+</style>
+<main><h1>应用更新</h1><dl><dt>此入口版本</dt><dd id="device">检查中</dd><dt>线上版本</dt><dd id="remote">检查中</dd></dl>
+<p id="status" role="status" aria-live="polite">正在连接星循。</p>
+<button id="action" disabled>检查更新</button> <a href="./">返回星循</a></main>
+<script>
+'use strict';
+const action=document.getElementById('action'),statusText=document.getElementById('status');
+const device=document.getElementById('device'),remote=document.getElementById('remote');
+function version(worker){
+ if(!worker)return Promise.resolve('');
+ return new Promise(resolve=>{
+  const channel=new MessageChannel();
+  function done(v){clearTimeout(timer);channel.port1.close();resolve(v);}
+  const timer=setTimeout(()=>done(''),1200);
+  channel.port1.onmessage=e=>done(e.data?.version||'');
+  try{worker.postMessage({type:'GET_RELEASE'},[channel.port2]);}catch{done('');}
+ });
+}
+function deadline(p,ms){
+ let timer;
+ return Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('连接超时，请保持联网后重试。')),ms);})]).finally(()=>clearTimeout(timer));
+}
+async function check(install){
+ action.disabled=true;
+ try{
+  if(!navigator.serviceWorker)throw Error('请从 Safari 或原主屏幕入口打开。');
+  const response=await deadline(fetch('./pwa-manifest.json?check='+Date.now(),{cache:'no-store'}),15000);
+  if(!response.ok)throw Error('版本清单暂不可用。');
+  const target=(await response.json()).version;
+  if(!/^[0-9a-f]{20}$/.test(target))throw Error('版本清单无效。');
+  remote.textContent=target.slice(0,8);
+  let reg=await navigator.serviceWorker.getRegistration('./');
+  const current=await version(navigator.serviceWorker.controller);
+  device.textContent=current?current.slice(0,8):'尚未确认';
+  if(current===target){statusText.textContent='已是最新版本，可以返回星循。';action.textContent='重新检查';action.onclick=()=>check(false);return;}
+  if(!install){statusText.textContent='可更新到线上版本。更新只替换应用文件。';action.textContent='更新到最新版';action.onclick=()=>check(true);return;}
+  statusText.textContent='正在下载并校验更新，请保持页面打开。';
+  reg=await deadline(navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}),30000);
+  if(!reg.installing&&!reg.waiting)await deadline(reg.update(),30000);
+  const until=Date.now()+180000;
+  let requested;
+  while(Date.now()<until){
+   if(await version(navigator.serviceWorker.controller)===target){
+    device.textContent=target.slice(0,8);statusText.textContent='更新完成，可以返回星循。';action.textContent='进入星循';action.onclick=()=>location.replace('./');return;
+   }
+   const worker=reg.waiting;
+   if(worker&&requested!==worker&&await version(worker)===target){
+    statusText.textContent='正在启用新版本。';worker.postMessage({type:'ACTIVATE_UPDATE'});requested=worker;
+   }else if(!reg.installing&&!reg.waiting&&!requested&&reg.active?.state==='activated'&&await version(reg.active)!==target){
+    throw Error('新版文件尚未就绪，请稍后重试。');
+   }
+   await new Promise(resolve=>setTimeout(resolve,400));
+  }
+  throw Error('更新等待超时，请联网重试。');
+ }catch(error){statusText.textContent='更新未完成。'+error.message;action.textContent='重试';action.onclick=()=>check(true);}
+ finally{action.disabled=false;}
+}
+check(false);
+</script></html>

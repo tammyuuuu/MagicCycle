@@ -26,7 +26,12 @@
  async function start(){
   try{
    registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});promptUpdate();
-   registration.addEventListener('updatefound',()=>{const worker=registration.installing;worker?.addEventListener('statechange',()=>{if(worker.state==='installed')promptUpdate();});});
+   const watchInstalling=()=>{
+    const worker=registration.installing;
+    worker?.addEventListener('statechange',()=>{if(worker.state==='installed')setTimeout(()=>promptUpdate(),0);});
+    promptUpdate();
+   };
+   registration.addEventListener('updatefound',watchInstalling);watchInstalling();
    await check();
    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check();});
    window.addEventListener('online',check);window.addEventListener('pageshow',check);
