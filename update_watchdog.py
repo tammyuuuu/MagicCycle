@@ -112,6 +112,16 @@ def main():
                     from verify_pages_release import verify_remote
                     verify_remote(ROOT / 'docs', SITE)
                 due = not current
+                if current:
+                    # ETF closes often arrive before fund NAVs. Recheck the public
+                    # table during the existing evening catch-up runs.
+                    from market_nav import update
+                    cache = ROOT / 'docs' / 'market_nav.json'
+                    previous = json.loads(cache.read_text(encoding='utf8')) if cache.exists() else {}
+                    latest = update(cache, force=True)
+                    due = latest.get('funds') != previous.get('funds') or latest.get('actions') != previous.get('actions')
+                    if latest.get('warning'):
+                        print(latest['warning'], flush=True)
                 print(reason)
             except Exception as exc:
                 print(f'Catch-up required: {type(exc).__name__}: {exc}')

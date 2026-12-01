@@ -83,3 +83,17 @@ venv/
 /stock-visual-*.png
 /stock_browser_check.mjs
 /stock_visual_check.mjs
+
+# Browser downloads contain private account data.
+xingxun-private-*
+/private-investments/
+cycle-private/
+发布前验收/
+移动端核对-*/
+星循统一账本*.json
+星循个人账本*.json
+支付宝清仓-*.json
+支付宝持有-*.json
+微信持仓与清仓-*.json
+/支付宝/
+/微信/

@@ -126,7 +126,7 @@ def _build_page(etfs_reps, gen_time: str, using_saved: bool,
 <title>星循 · 观察周期，记录投资</title>
 {page_styles}<style>{investor_css}</style></head><body>{status_assets}
 <header class="site-header"><div class="brand-lockup"><img class="brand-emblem" src="{badge_src}" loading="eager" fetchpriority="high" width="64" height="64" alt="" aria-hidden="true"><div class="brand-copy"><div class="brand-heading"><h1>星循</h1><span class="brand-tagline">观察周期，记录投资</span></div><div class="brand-updated"><span class="brand-clock" aria-hidden="true"></span>更新于 <time>{gen_time}</time></div></div></div>
-<nav id="topnav"><a data-page="today" class="active"><svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2m6 2V2M8 10h8m-8 4h5"/></svg><span>今日提醒</span></a><a data-page="plan"><svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M6 16v-5m6 5V5m6 11V8"/></svg><span>投资配置</span></a><a data-page="review"><svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 4 5 4 3 5v15c3-1 6-1 9 1 3-2 6-2 9-1V5c-2-1-6-1-9 1v15Z"/></svg><span>投资复盘</span></a><a data-page="lab"><svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m16 8-2 6-6 2 2-6 6-2Z"/></svg><span>策略实验</span></a></nav></header>
+<nav id="topnav"><a data-page="today" class="active"><svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2m6 2V2M8 10h8m-8 4h5"/></svg><span>今日提醒</span></a><a data-page="plan"><svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M6 16v-5m6 5V5m6 11V8"/></svg><span>我的持仓</span></a><a data-page="review"><svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 4 5 4 3 5v15c3-1 6-1 9 1 3-2 6-2 9-1V5c-2-1-6-1-9 1v15Z"/></svg><span>投资复盘</span></a><a data-page="lab"><svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m16 8-2 6-6 2 2-6 6-2Z"/></svg><span>策略实验</span></a></nav></header>
 <div class="wrap">{notice}{body}
 <footer>数据：AkShare（东方财富/新浪）· 仅供策略研究，非投资建议</footer></div>
 <script>
@@ -193,6 +193,11 @@ def main(out_path: str = DEFAULT_OUT, offline: bool = False, *, _local_only: boo
     access_snapshot = update_snapshot(os.path.join(os.path.dirname(os.path.abspath(out_path)), 'purchase_monitor.json'))
     from account_nav import build_snapshot
     account_quotes = build_snapshot(refresh=not _local_only)
+    if not _local_only:
+        from market_nav import update as update_market_nav
+        fund_table = update_market_nav(Path(out_path).resolve().with_name('market_nav.json'), force=True)
+        print(f"Public fund NAV: {fund_table.get('asOf')} ({len(fund_table['funds'])} funds), "
+              f"checked={fund_table.get('checkedAt')} {fund_table.get('warning', '')}", flush=True)
     from stock_monitor import refresh as refresh_stocks
     if not _local_only:
         refresh_stocks()
@@ -202,6 +207,7 @@ def main(out_path: str = DEFAULT_OUT, offline: bool = False, *, _local_only: boo
     output_dir = os.path.dirname(os.path.abspath(out_path))
     source_dir = os.path.join(BASE_DIR, "docs")
     if os.path.normcase(output_dir) != os.path.normcase(source_dir):
+        shutil.copytree(os.path.join(source_dir, "ocr"), os.path.join(output_dir, "ocr"), dirs_exist_ok=True)
         for asset in ("pwa.js", "sw.js", "manifest.webmanifest"):
             shutil.copy2(os.path.join(source_dir, asset), output_dir)
         shutil.copytree(os.path.join(source_dir, "icons"), os.path.join(output_dir, "icons"), dirs_exist_ok=True)

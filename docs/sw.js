@@ -1,5 +1,5 @@
 /* Generated release changes whenever exported content changes. */
-const RELEASE = '1cf3611ef66d0090c2cb';
+const RELEASE = '923e29161db917b4aeb1';
 const CACHE = 'magiccycle-pwa-' + RELEASE;
 const ROOT = new URL('./', self.location.href);
 const PAGE = new URL('index.html', ROOT).href;
@@ -63,6 +63,6 @@ self.addEventListener('fetch',event=>{
  const relative=url.pathname.slice(ROOT.pathname.length);
  // Update checks and live quotes bypass the offline shell. A stale quote never becomes today's data.
  if(['sw.js','pwa-manifest.json','account_nav.json'].includes(relative))return;
- if(navigation||relative.startsWith('assets/')||relative.startsWith('icons/')||['pwa.js','manifest.webmanifest'].includes(relative))
+ if(navigation||relative.startsWith('assets/')||relative.startsWith('ocr/')||relative.startsWith('icons/')||['pwa.js','manifest.webmanifest'].includes(relative))
   event.respondWith(cachedResponse(request,navigation));
 });

@@ -1,0 +1,113 @@
+{
+  "schema": "xingxun-personal-v1",
+  "records": [
+    {
+      "type": "holding",
+      "id": "h1",
+      "date": "2025-01-02",
+      "channel": "支付宝",
+      "code": "DEMO-A",
+      "name": "示例产品甲",
+      "category": "债券",
+      "quantity": 0,
+      "value": 0
+    },
+    {
+      "type": "trade",
+      "id": "t1",
+      "date": "2025-01-03",
+      "channel": "支付宝",
+      "code": "DEMO-A",
+      "name": "示例产品甲",
+      "side": "buy",
+      "amount": 500,
+      "quantity": 500,
+      "price": 1,
+      "order": "DEMO-001",
+      "signalCode": "DEMO-INDEX"
+    },
+    {
+      "type": "trade",
+      "id": "t2",
+      "date": "2025-01-06",
+      "channel": "微信",
+      "code": "DEMO-B",
+      "name": "示例产品乙",
+      "side": "buy",
+      "amount": 100,
+      "quantity": 100,
+      "price": 1,
+      "opening": true
+    },
+    {
+      "type": "trade",
+      "id": "t3",
+      "date": "2025-01-07",
+      "channel": "微信",
+      "code": "DEMO-B",
+      "name": "示例产品乙",
+      "side": "sell",
+      "amount": 105,
+      "quantity": 100,
+      "price": 1.05
+    },
+    {
+      "type": "holding",
+      "id": "h2",
+      "date": "2025-01-07",
+      "channel": "支付宝",
+      "code": "DEMO-A",
+      "name": "示例产品甲",
+      "category": "债券",
+      "quantity": 500,
+      "value": 505,
+      "price": 1.01
+    },
+    {
+      "type": "equity",
+      "id": "e1",
+      "date": "2025-01-02",
+      "value": 1000
+    },
+    {
+      "type": "equity",
+      "id": "e2",
+      "date": "2025-01-06",
+      "value": 1212,
+      "flow": 200,
+      "flowFrom": "2025-01-02"
+    },
+    {
+      "type": "equity",
+      "id": "e3",
+      "date": "2025-01-07",
+      "value": 1100,
+      "flow": -100,
+      "flowFrom": "2025-01-06"
+    },
+    {
+      "type": "signal",
+      "id": "s1",
+      "date": "2025-01-03",
+      "code": "DEMO-INDEX",
+      "action": "观察",
+      "reason": "示例信号"
+    },
+    {
+      "type": "note",
+      "id": "n1",
+      "date": "2025-01-08",
+      "tradeId": "t1",
+      "reason": "按计划分批配置",
+      "evaluation": "已记录下单依据",
+      "lesson": "保留成交回单",
+      "next": "核对下一次估值日期"
+    },
+    {
+      "type": "settings",
+      "id": "budget",
+      "date": "2025-01-02",
+      "budget": 1500
+    }
+  ]
+}

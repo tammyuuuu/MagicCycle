@@ -12,6 +12,7 @@ def build_release(directory):
     files=['index.html','pwa.js','manifest.webmanifest',
            'assets/brand-badge.png','assets/xingxun-serif-650.woff',
            'icons/apple-touch-icon.png','icons/icon-192.png','icons/icon-512.png','icons/favicon-32.png']
+    files += sorted(p.relative_to(root).as_posix() for p in (root/'ocr').glob('*') if p.suffix in ('.js','.gz'))
     files += [url.removeprefix('./') for url in bundles]
     files=[name for name in files if (root/name).exists()]
     # Git's Windows line-ending normalization must not invalidate deployed hashes.

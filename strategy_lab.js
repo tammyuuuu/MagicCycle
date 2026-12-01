@@ -93,10 +93,38 @@
   svg.onpointerdown=e=>{svg.setPointerCapture(e.pointerId);inspect(e);};svg.onpointermove=inspect;
   svg.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();readout(dateIndex+(e.key==='ArrowLeft'?-1:1));}};
  }
+ function initPaperAccount(){
+  const form=$('paperForm');if(!form)return;
+  const key='xingxun_simulation_research_v1',select=$('paperStrategy'),date=$('paperDate'),capital=$('paperCapital'),out=$('paperResult');
+  const curves=new Map();
+  for(const strategy of data.research.strategies){
+   const run=strategy.continuous_run||strategy.runs?.find(r=>r.segment==='real_2020'&&r.mode==='rebalance');
+   if(validRun(run,segments[0]))curves.set(strategy.id,run.curve);
+  }
+  if(!curves.size){out.textContent='缺少可用的日度模拟净值';return;}
+  select.replaceChildren(...[...curves.keys()].map(id=>new Option(label(id),id)));
+  function summarize(account){
+   const curve=curves.get(account.strategy),first=curve?.find(p=>p[0]>=account.date),last=curve?.at(-1);
+   if(!curve||!first||account.date<curve[0][0]||!(account.capital>0))throw Error('当前研究区间未覆盖该模拟账户');
+   const value=account.capital*last[1]/first[1];
+   out.textContent=label(account.strategy)+' · '+first[0]+' 至 '+last[0]+' · 模拟余额 '+money(value)+' · 收益 '+pct(last[1]/first[1]-1);
+  }
+  function bounds(){const curve=curves.get(select.value);date.min=curve[0][0];date.max=curve.at(-1)[0];}
+  select.onchange=bounds;bounds();date.value=date.max;
+  try{
+   const saved=JSON.parse(localStorage.getItem(key));
+   if(saved){summarize(saved);select.value=saved.strategy;bounds();date.value=saved.date;capital.value=saved.capital;}
+   else out.textContent='余额按所选策略的连续回测净值更新。';
+  }catch(e){out.textContent=e.message;}
+  form.onsubmit=e=>{
+   e.preventDefault();const account={strategy:select.value,date:date.value,capital:Number(capital.value)};
+   try{summarize(account);localStorage.setItem(key,JSON.stringify(account));}catch(error){out.textContent=error.message;}
+  };
+ }
  function init(payload){
   data=payload;segments=data.research.segments;period='trailing5';hidden=new Set();runCache=new WeakMap();segmentCache=new Map();plotCache=new Map();
   $('compareSegment').innerHTML=segments.map(s=>`<button type="button" data-period="${esc(s.id)}" aria-pressed="${s.id===period}">${esc(s.label)}</button>`).join('');
-  $('compareSegment').querySelectorAll('button').forEach(b=>b.onclick=()=>{period=b.dataset.period;render();});$('labDateSlider').oninput=e=>readout(Number(e.target.value));render();initialized=true;
+  $('compareSegment').querySelectorAll('button').forEach(b=>b.onclick=()=>{period=b.dataset.period;render();});$('labDateSlider').oninput=e=>readout(Number(e.target.value));render();initPaperAccount();initialized=true;
  }
  window.StrategyLab={init,render,get initialized(){return initialized;},get ready(){return initialized&&current.length>0;},get state(){return {segment:period,dates:[...dates],series:current.map(s=>({id:s.id,color:s.color,cagr:s.run.cagr,mdd:s.run.mdd,points:s.points.map(p=>[...p])})),hidden:[...hidden],dateIndex};}};
 })();

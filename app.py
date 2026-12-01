@@ -17,7 +17,7 @@ import json
 import os
 
 import pandas as pd
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, render_template, request, send_from_directory
 
 import config as cfg
 import data_fetcher as fetcher
@@ -81,10 +81,24 @@ def index():
     return render_template("index.html", asset_state_catalog=STATE_CATALOG, asset_state_map=DISPLAY_STATUS_MAP, today_categories=render_today_categories(), investment_script=__import__("correlation_data").investment_script())
 
 
+@app.get("/ocr/<path:name>")
+def local_ocr_asset(name):
+    # Windows registry MIME settings can classify .js as text/plain. Workers
+    # require a JavaScript media type when loading their WebAssembly bootstrap.
+    media = "application/javascript" if name.endswith(".js") else "application/octet-stream"
+    return send_from_directory(os.path.join(BASE_DIR, "docs", "ocr"), name, mimetype=media)
+
+
 @app.route("/api/account-nav")
 def api_account_nav():
     from account_nav import build_snapshot
     return jsonify(build_snapshot(refresh=True))
+
+
+@app.get("/market_nav.json")
+def public_market_nav():
+    from market_nav import update
+    return jsonify(update())
 
 
 @app.route('/api/msft-monitor')

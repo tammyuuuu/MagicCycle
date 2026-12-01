@@ -38,7 +38,7 @@
     document.querySelectorAll('#topnav a').forEach(a=>{const active=a.dataset.page===name;a.classList.toggle('active',active);a.setAttribute('aria-current',active?'page':'false');});
   }
   async function navigate(name){
-    if(!['today','plan','review','lab'].includes(name))return;selected=name;show(name);
+    if(!['today','plan','review','lab'].includes(name))return;selected=name;show(name);document.getElementById('workspaceStatus').textContent='';
     if(name==='today'){if(window.XingxunWorkspace)window.XingxunWorkspace.navigate(name);return;}
     if(name==='lab'){
       const status=document.getElementById('workspaceStatus'),note=document.getElementById('labRangeNote');
@@ -49,8 +49,8 @@
       return;
     }
     const status=document.getElementById('workspaceStatus');status.textContent='正在加载…';
-    try{const app=await load();if(selected!==name){show(selected);status.textContent='';return;}const ok=await app.navigate(name);if(ok===false)return;}
-    catch(error){status.textContent=error.message;}
+    try{const app=await load();if(selected!==name)return;status.textContent='';const ok=await app.navigate(name);if(ok===false)return;}
+    catch(error){if(selected===name)status.textContent=error.message;}
   }
   document.querySelectorAll('#topnav a').forEach(a=>{
     a.setAttribute('role','button');a.tabIndex=0;
