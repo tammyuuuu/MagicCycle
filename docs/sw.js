@@ -1,5 +1,5 @@
 /* Generated release changes whenever exported content changes. */
-const RELEASE = 'cc3dea0f604050619ee5';
+const RELEASE = '491ee61c84afdbc86ae3';
 let installedFiles=0;
 const CACHE = 'magiccycle-pwa-' + RELEASE;
 const ROOT = new URL('./', self.location.href);
@@ -20,22 +20,27 @@ self.addEventListener('install', event => {
   async function populate(){for(const path of files){
    const request=new Request(new URL(path,ROOT),{cache:'reload'});
    let response;
-   // Reuse unchanged OCR and application assets only after checking their bytes.
-   if(path.startsWith('ocr/')||/^assets\/[\w-]+\.[a-f0-9]{16}\.js$/.test(path)){
-    for(const name of previous){
-     const saved=await (await caches.open(name)).match(request);
-     if(saved&&await matches(saved,manifest.hashes[path])){response=saved;break;}
-    }
+   // Keep existing offline resources whenever their release hashes still match.
+   if(path.startsWith('ocr/')||path.startsWith('icons/')||path.startsWith('assets/'))for(const name of previous){
+    const saved=await (await caches.open(name)).match(request);
+    if(saved&&await matches(saved,manifest.hashes[path])){response=saved;break;}
    }
    if(!response){
     const url=new URL(request.url);url.searchParams.set('release',RELEASE);
-    if(path.startsWith('assets/')||path.startsWith('ocr/')){
-     response=await fetch(request);
-     if(!response.ok||!await matches(response,manifest.hashes[path]))response=null;
+    const optionalModel=path.startsWith('ocr/');
+    const immutable=optionalModel||/^assets\/[\w-]+\.[a-f0-9]{16}\.js$/.test(path);
+    for(const source of immutable?[request.url,url.href]:[url.href,request.url]){
+     const abort=new AbortController();
+     const timer=setTimeout(()=>abort.abort(),optionalModel?5000:60000);
+     try{
+      const result=await fetch(source,{signal:abort.signal,cache:source===url.href?'no-store':'default'});
+      if(result.ok&&await matches(result,manifest.hashes[path])){response=result;break;}
+     }catch{}finally{clearTimeout(timer);}
     }
-    if(!response)response=await fetch(url,{cache:'no-store'});
-    if(!response.ok)throw Error('Incomplete release: '+path);
-    if(!await matches(response,manifest.hashes[path]))throw Error('Release hash mismatch: '+path);
+    // OCR can download and verify its own files on first use. A missing
+    // language pack must not strand a working ledger on an old application.
+    if(!response&&optionalModel)continue;
+    if(!response)throw Error('Incomplete release: '+path);
    }
    await cache.put(request,response);installedFiles++;
   }}

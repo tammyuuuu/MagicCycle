@@ -62,7 +62,7 @@ async function check(install){
    const worker=reg.waiting;
    if(worker&&requested!==worker&&await version(worker)===target){
     statusText.textContent='正在启用新版本。';worker.postMessage({type:'ACTIVATE_UPDATE'});requested=worker;
-   }else if(!reg.installing&&!reg.waiting&&!requested&&reg.active?.state==='activated'&&await version(reg.active)!==target){
+   }else if(!reg.installing&&!reg.waiting&&!requested&&(!reg.active||reg.active.state==='activated'&&await version(reg.active)!==target)){
     throw Error('新版文件尚未就绪，请稍后重试。');
    }
    await new Promise(resolve=>setTimeout(resolve,400));
