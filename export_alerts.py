@@ -62,6 +62,9 @@ def _build_page(etfs_reps, gen_time: str, using_saved: bool,
 
     stale_note: 有 ETF 因网络故障沿用旧缓存时的提示文案（正常情况为 None）。
     """
+    import monitor_universe as watch
+    monitor=watch.loaded(output_dir)
+    etfs_reps=[it for it in etfs_reps if it['code'] in watch.LEGACY]
     cards = []
     for i, item in enumerate(etfs_reps):
         code, name, idx = item["code"], item["name"], item["index"]
@@ -76,6 +79,8 @@ def _build_page(etfs_reps, gen_time: str, using_saved: bool,
             extra = ""
             if item.get("signal_code"):
                 extra += f'<p class="muted">参考行情：{item["signal_code"]}；并非联接基金实际净值。</p>'
+            a=next(a for a in watch.ASSETS.values() if a['exchange_etf']==code)
+            extra+=watch.product_info(a,monitor)+'<p>现行策略 '+a['study_rule']+' · 历史回放，非实盘成绩。</p>'
             cards.append(_summary_card(summary, extra))
             continue
         # Legacy card fields are not part of the current signal UI.
@@ -83,7 +88,7 @@ def _build_page(etfs_reps, gen_time: str, using_saved: bool,
     from correlation_data import investment_script as build_investment_script
     investment_script = build_investment_script(access_snapshot) if output_dir is None else ''
     with open(os.path.join(BASE_DIR, "templates", "_invest_tools.html"), encoding="utf-8") as f:
-        investment_tools = f.read().replace("{{ investment_script | safe }}", investment_script)
+        investment_tools = f.read().replace("{{ monitor_study | safe }}",watch.research_details()).replace("{{ investment_script | safe }}", investment_script)
     if output_dir is not None:
         from correlation_data import static_investment_scripts
         tags,assets=static_investment_scripts(access_snapshot,output_dir)
@@ -97,7 +102,7 @@ def _build_page(etfs_reps, gen_time: str, using_saved: bool,
     contents={key: ''.join(value) for key, value in categories.items()}
     from stock_monitor import render as render_stocks
     contents['stock'] = render_stocks()
-    today_page = render_today_categories(contents)
+    today_page = render_today_categories(contents,monitor)
     body = (f'<section id="page-today" class="page-section">{today_page}</section>'
             f'{investment_tools}')
     notice = ""  # Dates and stale-data state are shown on each asset card.
@@ -130,7 +135,7 @@ def _build_page(etfs_reps, gen_time: str, using_saved: bool,
 <div class="wrap">{notice}{body}
 <footer>数据：AkShare（东方财富/新浪）· 仅供策略研究，非投资建议</footer></div>
 <script>
-window.STRATEGY_SUMMARIES={json.dumps([i.get("summary") for i in etfs_reps], ensure_ascii=False)};
+window.STRATEGY_SUMMARIES={json.dumps([i.get("summary") for i in etfs_reps]+watch.sector_summaries(monitor), ensure_ascii=False)};
 refreshValuationPreference();
 window.INVESTOR_DATA={investor_data};
 {investor_js}
@@ -201,6 +206,8 @@ def main(out_path: str = DEFAULT_OUT, offline: bool = False, *, _local_only: boo
     from stock_monitor import refresh as refresh_stocks
     if not _local_only:
         refresh_stocks()
+    from monitor_universe import snapshot
+    snapshot(Path(out_path).resolve().parent,not _local_only)
     html = _build_page(etfs_reps, gen_time, using_saved, stale_note, access_snapshot, output_dir=os.path.dirname(os.path.abspath(out_path)))
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     # PWA resources live beside the exported HTML, including for --out.

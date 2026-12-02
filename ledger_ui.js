@@ -162,7 +162,7 @@
   const observed=()=>window.XingxunSignals?.observed()||[];
   function signalFor(t,observations){
     const asset=window.PRODUCT_ASSETS?.products?.[t.code]?.asset;
-    const symbol=t.signalCode||({nasdaq100:'513100',sp500:'513500',csi500:'510500',csi300:'510300',gold:'518850'})[asset]||t.code;
+    const symbol=t.signalCode||({'006087':'510500','011609':'588000','012870':'513100','024418':'588170','007818':'515880','004433':'004433'})[t.code]||({nasdaq100:'513100',sp500:'513500',csi500:'510500',csi300:'510300',gold:'518850'})[asset]||t.code;
     return observations.find(s=>s.date===(t.submittedDate||t.date)&&s.code===symbol)??null;
   }
   let caseKind='cycle',reviewState='all',reviewPlatform='',tradeLimit=12;
@@ -397,6 +397,7 @@
     }
     retainMarket(records);
     const runs=L.accountHistories(records),h=runs.at(-1)??{},tracked=L.tracking(records,quotes),positions=tracked.positions;
+    window.renderPersonalMonitor?.(records,positions);
     fillProfits=tracked.fills;
     const curves=L.profitCurves(records,quotes),latestTotal=curves.combined.at(-1);
     const active=positions.filter(p=>!p.closed),known=active.every(p=>p.value!=null),sum=active.reduce((a,p)=>a+(p.value??0),0);
@@ -572,7 +573,7 @@
     }catch(e){status(e.message);}
   }
   $('caseJson').onclick=()=>report(false);$('caseMd').onclick=()=>report(true);
-  window.XingxunWorkspace={navigate,preview,status,esc,load};
+  window.XingxunWorkspace={refreshMonitor:()=>render(true),navigate,preview,status,esc,load};
   if(!window.XingxunLoader)document.querySelectorAll('#topnav a').forEach(a=>{a.tabIndex=0;a.setAttribute('role','button');a.onclick=()=>navigate(a.dataset.t||a.dataset.page);a.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();a.click();}};});
 })();
 

@@ -12,7 +12,7 @@ from urllib.parse import quote, urlsplit
 from urllib.request import Request, urlopen
 
 
-JSON_FILES = ('index.json', 'purchase_monitor.json', 'account_nav.json', 'bundle-assets.json')
+JSON_FILES = ('monitor_snapshot.json', 'index.json', 'purchase_monitor.json', 'account_nav.json', 'bundle-assets.json')
 
 
 def canonical(path, data):

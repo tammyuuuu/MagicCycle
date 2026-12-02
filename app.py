@@ -78,7 +78,9 @@ def _as_plain(o):
 
 @app.route("/")
 def index():
-    return render_template("index.html", asset_state_catalog=STATE_CATALOG, asset_state_map=DISPLAY_STATUS_MAP, today_categories=render_today_categories(), investment_script=__import__("correlation_data").investment_script())
+    import monitor_universe as watch
+    data=watch.loaded()
+    return render_template("index.html", monitor_signals=watch.sector_summaries(data), monitor_study=watch.research_details(), monitor_product_html={a["exchange_etf"]:watch.product_info(a,data) for a in watch.ASSETS.values() if a["exchange_etf"] in watch.LEGACY}, asset_state_catalog=STATE_CATALOG, asset_state_map=DISPLAY_STATUS_MAP, today_categories=render_today_categories(), investment_script=__import__("correlation_data").investment_script())
 
 
 @app.get("/ocr/<path:name>")

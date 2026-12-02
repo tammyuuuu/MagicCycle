@@ -160,23 +160,34 @@ def render_rail(summary):
  return f'<div class="state-position" style="--current-pos:{current_index/max(1,len(catalog)-1)*100:.1f}%;--axis-color:{colors[current_index]}"><div class="axis-labels">{axis_labels}</div>'+risk_badge+'<div class="axis-scroll"><div class="state-rail">'+buttons+'</div></div><p class="current-reason">'+recommendation+'<span class="recommendation-reason">'+escape(display_reason(summary['reason']))+'</span></p><p class="state-explanation" aria-live="polite"></p></div>'
 
 
-def render_today_categories(contents=None):
+STATE_CATALOG['monitor_band']=[
+ ('add','加仓','green','连续持有期间不追加。'),('buy','买入','blue','高于MA16的102%进入，每笔10元。'),
+ ('watch','观察','blue','缓冲区保持原状态。'),('reduce','减仓','amber','此规则不分批减仓。'),
+ ('exit','退出','red','不高于MA16的98%退出，不等待回本。')]
+
+def render_today_categories(contents=None,monitor=None):
  from html import escape
  contents=contents or {}
- from bond_monitor import render_bond_monitor
- contents={**contents, 'bond':render_bond_monitor()}
+ from monitor_universe import additions, loaded
+ monitor=monitor or loaded()
+ contents=dict(contents)
+ contents['industry']=contents.get('industry','')+additions(monitor)
+ contents['exit']='<p>按渠道核算剩余成本与预计赎回费用。净到账超过成本至少1元时人工确认。</p><div id="exitPositions">正在读取本机账本…</div>'
  if 'stock' not in contents:
   from stock_monitor import render as render_stocks
   contents={**contents, 'stock':render_stocks()}
  contents['investor'] = __import__('pathlib').Path(__file__).with_name('templates').joinpath('investor_section.html').read_text(encoding='utf8')
- categories=[('broad','宽基 ETF'),('us','美股宽基 ETF'),('industry','行业 ETF'),('macro','黄金/大类资产'),('bond','债券监测'),('stock','个股'),('investor','投资人')]
+ categories=[('broad','宽基 ETF'),('us','美股宽基 ETF'),('industry','行业 ETF'),('exit','退出池'),('stock','个股'),('investor','投资人')]
  output='<div class="today-categories etf-monitor" style="grid-column:1/-1"><h2 class="etf-monitor-title">买卖监测</h2><nav class="guide-tabs" aria-label="今日提醒资产类别">'
  for index,(key,label) in enumerate(categories):
   output+=f'<button type="button" data-category="{key}" aria-pressed="'+('true' if index==0 else 'false')+f'" aria-controls="today-category-{key}" onclick="selectTodayCategory(this)">{escape(label)}</button>'
  output+='</nav>'
  for index,(key,label) in enumerate(categories):
   output+=f'<section class="asset-section today-category" id="today-category-{key}"'+(' hidden' if index else '')+f' aria-label="{escape(label)}"><div class="asset-list" id="{key}List">'+contents.get(key,'')+'</div></section>'
- return output+'</div>'
+ import json
+ public={k:monitor.get(k) for k in ('latest','states','errors','exitPrices','access')}
+ logged=len(monitor.get('journal',[]))
+ return output+f'<p>版本 band16-20261202.1 · 上线后公开观测 {logged} 条 · <a href="./monitor_snapshot.json">信号记录</a></p><p>预算2000元且不超过存款10% · 每笔10元 · 各资产独立择时，可长期空仓。全部持仓见「我的持仓」。</p><details id="other-monitor-holdings" hidden><summary>其他实际持仓</summary><div></div></details><script type="application/json" id="monitor-public">'+json.dumps(public,ensure_ascii=False).replace('<',r'<')+'</script></div>'
 
 
 

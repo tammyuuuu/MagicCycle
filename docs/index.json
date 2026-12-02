@@ -18,7 +18,7 @@
       "ma5": 2.522,
       "ma10": 2.5204,
       "ma20": 2.57285,
-      "ma60": 2.64205,
+      "ma60": 2.6420500000000002,
       "ma120": 2.6103,
       "ma20_slope": -0.03395000000000037,
       "volatility": 0.012790160947304566,
@@ -419,7 +419,7 @@
           "decision_basis": [
             [
               "当前分位",
-              "近3年PE分位47.3%（估值日期：2026-11-06）"
+              "近3年PE分位47.3%（估值日期：2026-11-30）"
             ],
             [
               "入场条件",
@@ -441,7 +441,7 @@
           "decision_conditions": [
             {
               "condition": "当前分位",
-              "result": "近3年PE分位47.3%（估值日期：2026-11-06）",
+              "result": "近3年PE分位47.3%（估值日期：2026-11-30）",
               "met": null
             },
             {
@@ -467,8 +467,8 @@
           ],
           "valuation": {
             "metric": "PE",
-            "value": 30.13,
-            "date": "2026-11-06",
+            "value": 30.08,
+            "date": "2026-11-30",
             "source": "乐咕乐股 · 指数加权滚动市盈率（月度）",
             "source_url": "https://legulegu.com/stockdata/index-basic",
             "frequency": "monthly",
@@ -503,7 +503,7 @@
           "decision_basis": [
             [
               "当前分位",
-              "近5年PE分位50%（估值日期：2026-11-06）"
+              "近5年PE分位50%（估值日期：2026-11-30）"
             ],
             [
               "入场条件",
@@ -525,7 +525,7 @@
           "decision_conditions": [
             {
               "condition": "当前分位",
-              "result": "近5年PE分位50%（估值日期：2026-11-06）",
+              "result": "近5年PE分位50%（估值日期：2026-11-30）",
               "met": null
             },
             {
@@ -551,8 +551,8 @@
           ],
           "valuation": {
             "metric": "PE",
-            "value": 30.13,
-            "date": "2026-11-06",
+            "value": 30.08,
+            "date": "2026-11-30",
             "source": "乐咕乐股 · 指数加权滚动市盈率（月度）",
             "source_url": "https://legulegu.com/stockdata/index-basic",
             "frequency": "monthly",
@@ -587,7 +587,7 @@
           "decision_basis": [
             [
               "当前分位",
-              "近10年PE分位38.43%（估值日期：2026-11-06）"
+              "近10年PE分位38.43%（估值日期：2026-11-30）"
             ],
             [
               "入场条件",
@@ -609,7 +609,7 @@
           "decision_conditions": [
             {
               "condition": "当前分位",
-              "result": "近10年PE分位38.43%（估值日期：2026-11-06）",
+              "result": "近10年PE分位38.43%（估值日期：2026-11-30）",
               "met": null
             },
             {
@@ -635,8 +635,8 @@
           ],
           "valuation": {
             "metric": "PE",
-            "value": 30.13,
-            "date": "2026-11-06",
+            "value": 30.08,
+            "date": "2026-11-30",
             "source": "乐咕乐股 · 指数加权滚动市盈率（月度）",
             "source_url": "https://legulegu.com/stockdata/index-basic",
             "frequency": "monthly",
@@ -667,8 +667,8 @@
       },
       "valuation": {
         "metric": "PE",
-        "value": 30.13,
-        "date": "2026-11-06",
+        "value": 30.08,
+        "date": "2026-11-30",
         "source": "乐咕乐股 · 指数加权滚动市盈率（月度）",
         "source_url": "https://legulegu.com/stockdata/index-basic",
         "frequency": "monthly",
@@ -680,8 +680,8 @@
       "valuation_options": {
         "3": {
           "metric": "PE",
-          "value": 30.13,
-          "date": "2026-11-06",
+          "value": 30.08,
+          "date": "2026-11-30",
           "source": "乐咕乐股 · 指数加权滚动市盈率（月度）",
           "source_url": "https://legulegu.com/stockdata/index-basic",
           "frequency": "monthly",
@@ -692,8 +692,8 @@
         },
         "5": {
           "metric": "PE",
-          "value": 30.13,
-          "date": "2026-11-06",
+          "value": 30.08,
+          "date": "2026-11-30",
           "source": "乐咕乐股 · 指数加权滚动市盈率（月度）",
           "source_url": "https://legulegu.com/stockdata/index-basic",
           "frequency": "monthly",
@@ -704,8 +704,8 @@
         },
         "10": {
           "metric": "PE",
-          "value": 30.13,
-          "date": "2026-11-06",
+          "value": 30.08,
+          "date": "2026-11-30",
           "source": "乐咕乐股 · 指数加权滚动市盈率（月度）",
           "source_url": "https://legulegu.com/stockdata/index-basic",
           "frequency": "monthly",
@@ -735,7 +735,7 @@
     "decision_basis": [
       [
         "当前分位",
-        "近5年PE分位50%（估值日期：2026-11-06）"
+        "近5年PE分位50%（估值日期：2026-11-30）"
       ],
       [
         "入场条件",
@@ -757,7 +757,7 @@
     "decision_conditions": [
       {
         "condition": "当前分位",
-        "result": "近5年PE分位50%（估值日期：2026-11-06）",
+        "result": "近5年PE分位50%（估值日期：2026-11-30）",
         "met": null
       },
       {
@@ -801,21 +801,21 @@
       "ma5": 6.2694,
       "ma10": 6.2281,
       "ma20": 6.4079,
-      "ma60": 6.9841,
-      "ma120": 7.550516666666667,
+      "ma60": 6.9842,
+      "ma120": 7.550574999999999,
       "ma20_slope": -0.04780000000000051,
-      "volatility": 0.020975193389899796,
-      "atr": 0.21639506835263428,
+      "volatility": 0.020978267458699174,
+      "atr": 0.21644710214381147,
       "volume_ratio": 0.6501090818718243,
-      "valuation_percentile": 69.67,
-      "pb_percentile": 71.31
+      "valuation_percentile": 53.28,
+      "pb_percentile": 72.13
     },
     "details": {
       "trend": "weak",
       "position": null,
       "overheated": false,
       "insufficient_history": false,
-      "history_days": 2892,
+      "history_days": 3330,
       "holding": false,
       "holding_return": null,
       "parameters": {
@@ -844,31 +844,31 @@
       ],
       "valuation": {
         "metric": "PE",
-        "value": 38.8,
-        "date": "2026-11-06",
+        "value": 36.97,
+        "date": "2026-11-30",
         "source": "乐咕乐股 · 指数等权滚动PE（ttmPe，月度快照）",
         "source_url": "https://legulegu.com/stockdata/index-basic",
         "frequency": "monthly",
         "window_years": 5,
         "samples": 61,
         "history_start": "2021-11-30",
-        "percentile": 69.67
+        "percentile": 53.28
       },
       "pb_valuation": {
         "metric": "PB",
-        "value": 3.31,
-        "date": "2026-11-06",
+        "value": 3.39,
+        "date": "2026-11-30",
         "source": "乐咕乐股 · 指数等权市净率（pb，月度快照）",
         "source_url": "https://legulegu.com/api/stockdata/index-basic-pb",
         "frequency": "monthly",
         "window_years": 5,
         "samples": 61,
         "history_start": "2021-11-30",
-        "percentile": 71.31
+        "percentile": 72.13
       },
       "strategy_options": {},
       "valuation_options": {},
-      "pb_data_warning": "PB接口暂不可用：ModuleNotFoundError；使用已缓存记录",
+      "pb_data_warning": null,
       "new_money_fraction": 0.0,
       "strategy_presentation": {
         "title": "PE或PB5买入、PE退出 · PE/PB固定5年",
@@ -893,11 +893,11 @@
       ],
       [
         "PE分位",
-        "69.67%（2026-11-06）"
+        "53.28%（2026-11-30）"
       ],
       [
         "PB分位",
-        "71.31%（2026-11-06）"
+        "72.13%（2026-11-30）"
       ],
       [
         "买入条件",
@@ -920,12 +920,12 @@
       },
       {
         "condition": "PE分位",
-        "result": "69.67%（2026-11-06）",
+        "result": "53.28%（2026-11-30）",
         "met": null
       },
       {
         "condition": "PB分位",
-        "result": "71.31%（2026-11-06）",
+        "result": "72.13%（2026-11-30）",
         "met": null
       },
       {
@@ -964,11 +964,11 @@
       "ma5": 1.3768,
       "ma10": 1.3467,
       "ma20": 1.342,
-      "ma60": 1.4802,
-      "ma120": 1.6952,
+      "ma60": 1.4801,
+      "ma120": 1.6951,
       "ma20_slope": 0.026699999999999946,
-      "volatility": 0.036117340010792816,
-      "atr": 0.0745002763142497,
+      "volatility": 0.03611976783574159,
+      "atr": 0.07449465103952785,
       "volume_ratio": 0.8587597888877321,
       "ma16": 1.3431250000000001,
       "valuation_percentile": null

@@ -51,10 +51,10 @@ async function loadAlerts(){
   try{
     const r=await fetch('/api/alerts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
     const list=await r.json();
-    window.STRATEGY_SUMMARIES=list.map(it=>it.summary).filter(Boolean);
+    window.STRATEGY_SUMMARIES=list.filter(it=>["510500","588000","513100","588170"].includes(it.code)).map(it=>it.summary).filter(Boolean).concat({{ monitor_signals | tojson }});
     box.innerHTML={{ today_categories | tojson }};
     selectTodayCategory(box.querySelector('[data-category="'+box.dataset.selectedCategory+'"]'));
-    for(const it of list){
+    for(const it of list.filter(it=>["510500","588000","513100","588170"].includes(it.code))){
       const card=document.createElement('div'); card.className='card';card.dataset.assetSymbol=it.code;
       const meta=STATE.etfs.find(e=>e.code===it.code)||it;
       const target=meta.strategy_mode==='us_monthly_trend'?$('#usList'):meta.asset_type==='macro_asset'?$('#macroList'):meta.asset_type==='sector_etf'?$('#industryList'):$('#broadList');
@@ -65,8 +65,10 @@ async function loadAlerts(){
         ${assetStateRail(s)}${it.signal_code?`<p class="muted">参考行情：${it.signal_code}；并非联接基金实际净值。</p>`:''}
         <details><summary>查看判断依据</summary>${assetStrategyBasis(s)}</details>
 `;
+      card.insertAdjacentHTML("beforeend",({{ monitor_product_html | tojson }})[it.code]||"");
       target.appendChild(card);
     }
+    window.renderPersonalMonitor?.();
     refreshValuationPreference();
     window.renderPurchaseMonitor?.();
     for(const [symbol,url] of [['MSFT','/api/msft-monitor'],['NVDA','/api/nvda-monitor'],['AAPL','/api/aapl-monitor']]){

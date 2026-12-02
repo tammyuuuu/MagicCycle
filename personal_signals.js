@@ -1,8 +1,8 @@
 /* Archive public daily observations even when only the reminders tab is opened. */
 (() => {
   function signals(){
-    const rows=(window.TODAY_STRATEGY_SUMMARIES||window.STRATEGY_SUMMARIES||[]).filter(s=>s?.symbol&&s.action&&/^\d{4}-\d{2}-\d{2}$/.test(s.date));
-    return rows.map(s=>({type:'signal',id:'signal-'+s.symbol+'-'+s.date,date:s.date,code:s.symbol,action:s.action,...(s.reason?{reason:s.reason}:{})}));
+    const rows=(window.TODAY_STRATEGY_SUMMARIES||window.STRATEGY_SUMMARIES||[]).filter(s=>!s?.details?.observation_only&&s?.symbol&&s.action&&/^\d{4}-\d{2}-\d{2}$/.test(s.date));
+    return rows.map(s=>({type:'signal',id:'signal-'+s.symbol+'-'+s.date,date:s.date,code:s.symbol,action:s.action,...(s.details?.strategy_version?{version:s.details.strategy_version}:{}),...(s.reason?{reason:s.reason}:{})}));
   }
   const signalKey='xingxun_observed_signals_v1';
   function archiveSignals(){

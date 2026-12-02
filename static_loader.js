@@ -69,5 +69,8 @@
   window.addEventListener('load',warmCachedLab);
   try{navigator.serviceWorker?.addEventListener('controllerchange',warmCachedLab);navigator.serviceWorker?.ready.then(warmCachedLab).catch(()=>{});}catch{}
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')warmCachedLab();});
+  window.addEventListener('load',()=>{
+    try{if(localStorage.getItem('xingxun_personal_v1'))load().then(app=>app.refreshMonitor?.()).catch(()=>{});}catch{}
+  });
   window.XingxunLoader={navigate,load,get selected(){return selected;},get labReady(){return labReady;}};
 })();
