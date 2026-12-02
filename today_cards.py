@@ -67,15 +67,18 @@ def basis(code,s,state,asset,source):
     d=s['details'];m=s['metrics'];observe=d.get('observation_only')
     version=d.get('strategy_version')
     rule='band16' if code in ('004433','515880') and version==VERSION else version
-    title=d.get('strategy_presentation',{}).get('title') or RULES.get(code,'趋势观察')
-    html='<details class="etf-basis"><summary>查看判断依据</summary><p class="strategy-name">'+escape(title)+'</p>'
+    html='<details class="etf-basis"><summary>查看判断依据</summary>'
     if not observe:
         rows={str(r['window']):r for r in RESEARCH['experiments'] if r['asset']==asset and r['rule']==rule and r['source']==('NAV' if code=='004433' else 'ETF')}
+        def interval(year):
+            r=rows.get(year)
+            return r['start']+' – '+r['end'] if r else '回测区间暂无'
+        html+='<div class="etf-period"><small aria-live="polite">'+interval('5')+'</small>'
         html+='<div class="curve-ranges" role="group" aria-label="历史回测区间">'
         for year in ('1','3','5'):
             pressed='true' if year=='5' else 'false'
-            html+=f'<button type="button" data-years="{year}" aria-pressed="{pressed}" onclick="selectEtfPeriod(this)">近{year}年</button>'
-        html+='</div>'
+            html+=f'<button type="button" data-years="{year}" data-period="{interval(year)}" aria-pressed="{pressed}" onclick="selectEtfPeriod(this)">近{year}年</button>'
+        html+='</div></div>'
         for year in ('1','3','5'):
             r=rows.get(year,{})
             hidden='' if year=='5' else ' hidden'
@@ -83,14 +86,17 @@ def basis(code,s,state,asset,source):
             for label,key in [('历史年化收益率','annual'),('最大回撤','drawdown')]:
                 val=r.get(key);value=f'{val:.2f}%' if val is not None else '暂无'
                 html+=f'<div><dt>{label}</dt><dd>{value}</dd></div>'
-            period=r['start']+' 至 '+r['end'] if r else '该区间暂无匹配的回测'
-            html+='</dl><small>'+period+'</small></div>'
+            html+='</dl></div>'
         key=d.get('strategy_id') or ('us_equity' if code=='513100' else s.get('asset_type'))
         allowed=d.get('enabled_decisions') or ['buy','watch','exit']
         html+='<h3>买卖条件</h3><dl class="etf-rules">'
         for action,label,_,meaning in STATE_CATALOG.get(key,[]):
             if action in allowed:
                 if action=='watch' and code in ('510500','588000'):meaning='未触发交易时维持原策略状态。'
+                if code=='510500' and action=='buy':meaning='五年PE分位＜60%且收盘高于MA120，或五年PB分位＜10%。退出优先。'
+                if code=='510500' and action=='exit':meaning='五年PE分位≥30%且收盘不高于MA120。'
+                if code=='588000' and action=='buy':meaning='收盘突破MA16上沿（102%）使原策略转为持有，随后7个交易日可买。'
+                if code=='588000' and action=='watch':meaning='窗口外未触发退出时保持原仓位。'
                 html+='<dt>'+escape(label)+'</dt><dd>'+escape(meaning)+'</dd>'
         html+='</dl>'
     fields={'510500':[('收盘','price',''),('MA120','ma120',''),('PE分位','valuation_percentile','%'),('PB分位','pb_percentile','%')],
@@ -103,15 +109,15 @@ def basis(code,s,state,asset,source):
     if code=='588000':values.append(('下一交易日窗口序号',d.get('next_window_day'),''))
     if state and not observe:values.append(('理论仓位','持有' if state['held'] else '空仓',''))
     if code=='588170':values.append(('理论仓位',{'1.0':'全仓','0.5':'半仓','0.0':'空仓'}.get(str(d.get('target_exposure'))),''))
-    html+='<h3>当前判断数据</h3><p>'
+    html+='<h3>当前判断数据</h3><dl class="etf-values">'
     formatted=[]
     for label,value,unit in values:
         text='暂无' if value is None else (f'{value:.4f}'.rstrip('0').rstrip('.') if isinstance(value,(int,float)) else str(value))+unit
-        formatted.append(escape(label+' '+text))
-    html+=' · '.join(formatted)+'</p>'
+        formatted.append('<div><dt>'+escape(label)+'</dt><dd>'+escape(text)+'</dd></div>')
+    html+=''.join(formatted)+'</dl>'
     notes=[source,s.get('date') or '日期待核实']
     if code=='510500':notes.append('估值取自已披露的滞后月度 PE、PB')
-    if not observe:notes.append('场外历史模拟，每笔10元。年化按峰值占用本金计算，含空仓期；回撤按该本金加逐日盈亏计算。')
+    if not observe:notes.append('历史模拟，每笔10元。年化按峰值本金计，含空仓期；回撤按峰值本金加逐日盈亏计。')
     if code=='588000':notes.append('2026年11月29日启用，此前为历史回放。')
     if code in ('515880','004433'):notes.append('历史筛选结果，尚待前瞻验证。')
     if observe:notes.append('仅观察，未启用交易策略。')
@@ -166,15 +172,25 @@ def render_asset(s,data):
     body+=f'<p class="market-alert" data-etf-day="{quote.get("day","")}" data-nav-day="{unit.get("day","")}" data-access-day="{terms_info.get("day","")}" data-otc="{c or ""}">'+escape(' · '.join(alert))+'</p>'+rail
     body+=basis(code,s,state,a['asset'],source)
     if c:
-        body+='<details><summary>费率与赎回规则</summary>'
-        body+='<p>'+escape(annual)+'。名义年费仅合计本产品披露项目；佣金、申赎费另计。</p>'
-        body+='<p>'+escape(next((t for t in reversed(terms) if '赎回费率' in t),'赎回费率待核实'))+'</p>'
         fee=eq.get('fee',{})
-        if fee:
-            parts=['未列该项' if x is None else f'{x:.2f}%' for x in fee['parts']]
-            body+='<p>ETF 管理 / 托管 / 销售服务：'+' / '.join(parts)+' · '+fee['day']+'</p>'
-        body+=f'<p>行情：腾讯日线、天天基金单位净值。<a href="https://fundf10.eastmoney.com/jbgk_{etf}.html">场内费率</a> · <a href="https://fundf10.eastmoney.com/jjfl_{c}.html">场外条款</a></p>'
-        body+='</details>'
+        def annual_rate(value):
+            return '待核实' if value is None else f'{value:.2f}%/年'
+        def fee_source(url,day):
+            return f'<small><a href="{escape(url,quote=True)}">天天基金</a> · {escape(day or "日期待核实")}</small>'
+        body+='<details class="etf-fees"><summary>费率与赎回规则</summary>'
+        body+=f'<section><h3>场内 ETF · {etf}</h3><div>综合费率：{annual_rate(fee.get("total"))}</div><div>佣金：以券商为准</div>'
+        body+=fee_source(f'https://fundf10.eastmoney.com/jbgk_{etf}.html',fee.get('day'))+'</section>'
+        body+=f'<section><h3>场外联接 · {c}</h3><div>综合费率：{annual_rate(annual_total)}</div>'
+        subscription=escape(terms_info.get('flat_subscription','待核实'))
+        body+=f'<div>申购费：{subscription}</div>'
+        redemption=next((t.partition('赎回费率')[2].strip() for t in terms if '赎回费率' in t),'')
+        tiers=re.findall(r'([^\s]+)\s+(\d+(?:\.\d+)?%)',redemption)
+        if tiers and ' '.join(day+' '+rate for day,rate in tiers)==' '.join(redemption.split()):
+            for day,rate in tiers:
+                day=day.replace('大于等于','≥').replace('小于等于','≤').replace('小于','＜').replace('大于','＞')
+                body+=f'<div>赎回费（{escape(day)}）：{escape(rate)}</div>'
+        else:body+='<div>赎回费：待核实</div>'
+        body+=fee_source(f'https://fundf10.eastmoney.com/jjfl_{c}.html',terms_info.get('day'))+'</section></details>'
     alternatives=''
     if code=='513100':
         fees=read(RELEASE/'alternative_redemption.json',{})

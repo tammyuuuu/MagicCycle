@@ -1,6 +1,7 @@
 <script>
 function selectEtfPeriod(button){
  const panel=button.closest('.etf-basis');
+ panel.querySelector('.etf-period small').textContent=button.dataset.period;
  for(const b of panel.querySelectorAll('[data-years]'))b.setAttribute('aria-pressed',String(b===button));
  for(const row of panel.querySelectorAll('[data-window]'))row.hidden=row.dataset.window!==button.dataset.years;
 }

@@ -67,10 +67,17 @@ def current_terms(code,day):
         try:
             response=requests.get(url,timeout=10)
             response.raise_for_status()
-            tables=BeautifulSoup(response.content.decode('utf8'),'html.parser').select('.txt_in table')
+            soup=BeautifulSoup(response.content.decode('utf8'),'html.parser')
+            tables=soup.select('.txt_in table')
             text=[t.get_text(' ',strip=True) for t in tables]
             if len(text)>=5 and '申购状态' in text[0] and '赎回状态' in text[0]:
-                return dict(day=day,url=url,terms=text)
+                result=dict(day=day,url=url,terms=text)
+                for table in tables:
+                    heading=table.find_previous(['h3','h4'])
+                    if heading and heading.get_text(strip=True) in ('申购费率','申购费率（前端）','申购费率（前端收费）'):
+                        match=re.fullmatch(r'适用金额 费率 --- (\d+(?:\.\d+)?%)',table.get_text(' ',strip=True))
+                        if match:result['flat_subscription']=match[1]
+                return result
         except (requests.RequestException,UnicodeError):
             continue
     return None
