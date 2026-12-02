@@ -191,6 +191,7 @@ def render_today_categories(contents=None,monitor=None):
   output+=f'<section class="asset-section today-category" id="today-category-{key}"'+(' hidden' if index else '')+f' aria-label="{escape(label)}"><div class="asset-list" id="{key}List">'+contents.get(key,'')+'</div></section>'
  import json
  public={k:monitor.get(k) for k in ('latest','states','errors','exitPrices','access')}
+ public['exitNav']={code:[row[:2] for row in monitor.get('updates',{}).get(code,[])] for code in ('008701','000015','000051')}
  return output+'<script type="application/json" id="monitor-public">'+json.dumps(public,ensure_ascii=False).replace('<', r'\u003c')+'</script></div>'
 
 

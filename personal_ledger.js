@@ -5,7 +5,7 @@
   const shapes = {
     nav: ['code','price','action'],
     channelPnl: ['valuationDate','valuationSource','channel','reportedPnl','source'],
-    holding: ['valuationDate','valuationSource','stableFrom','zeroFeeBuyFrom','cost','dailyPnl','cumulativePnl','reportedReturn','source','channel','code','name','category','quantity','value','price','reportedPnl'],
+    holding: ['redemptionRate','redemptionRateDate','valuationDate','valuationSource','stableFrom','zeroFeeBuyFrom','cost','dailyPnl','cumulativePnl','reportedReturn','source','channel','code','name','category','quantity','value','price','reportedPnl'],
     cycle: ['channel','code','name','startDate','reportedPnl','reportedReturn','postExitReturn','days','subscribed','redeemed','fees','dividends','fundReturn','benchmarkReturn','source'],
     trade: ['conversionId','refund','confirmedDate','pricingDate','reportedReturn','fullExit','dividendMode','channelTime','displayedShares','cycleId','submittedDate','source','method','counterparty','reportedPnl','channel','code','name','side','amount','quantity','price','fee','order','opening','signalCode'],
     equity: ['value','flow','flowFrom'],
@@ -36,6 +36,9 @@
       }else if(typeof v!=='string'||!v.trim())throw Error(id+' 文本字段无效 '+field);
       result[field]=typeof v==='string'?v.trim():v;
     }
+    if(result.confirmedDate&&!validDate(result.confirmedDate))throw Error('成交确认日期无效');
+    if((result.redemptionRate!=null||result.redemptionRateDate!=null)&&
+       (!(result.redemptionRate>=0&&result.redemptionRate<1)||result.redemptionRate==null||!validDate(result.redemptionRateDate)))throw Error('渠道赎回费率需为小数并注明核实日期');
     if(required[type].some(k=>result[k]==null))throw Error(id+' 缺少必要字段');
     for(const k of ['valuationDate','pricingDate','stableFrom','zeroFeeBuyFrom']){
       if(result[k]&&(!validDate(result[k])||result[k]>(result.valuationDate||result.confirmedDate||date)&&!(k==='pricingDate'&&result.channelTime&&isSwitch(result))))throw Error(id+' 估值或还原日期无效');
