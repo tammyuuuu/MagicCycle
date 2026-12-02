@@ -61,36 +61,61 @@ def reclaim_levels(summary):
         return levels
     return []
 
-def basis(code,s,state):
-    m=s.get('metrics',{});p=m.get('price');d=s.get('details',{})
-    method=d.get('strategy_presentation',{}).get('method')
-    lines=([method] if method else [])+[f'{a}：{b}' for a,b in s.get('decision_basis',[])]
-    def distance(label,value,target):
-        if value and target:
-            lines.append(f'{label} {target:.4f}，当前 {value:.4f}，相对阈值 {(value/target-1)*100:+.2f}%。')
-    if state and d.get('observation_only'):
-        distance('16日均线',state['value'],state['ma'])
-    elif state or code=='588000':
-        ma=state['ma'] if state else m.get('ma16')
-        value=state['value'] if state else p
-        if ma:
-            distance('上沿',value,ma*1.02);distance('下沿',value,ma*.98)
-        if ma and state and code in ('515880','004433'):lines.append(f'当前均线 {ma:.4f}，策略'+('理论持有。' if state['held'] else '理论空仓。'))
-        if state and state.get('event'):lines.append('最近一次状态转换：'+' '.join(state['event']))
-    if code=='510500':
-        distance('MA120',p,m.get('ma120'))
-        for label,key,limit in [('PE入场','valuation_percentile',60),('PE退出','valuation_percentile',30),('PB入场','pb_percentile',10)]:
-            if m.get(key) is not None:lines.append(f'{label}阈值 {limit}%，当前分位与阈值相差 {m[key]-limit:+.2f} 个百分点。')
-    if code in ('513100','588170'):
-        distance('MA20',p,m.get('ma20'))
-        if code=='513100' and m.get('ma60'):
-            distance('过热界线',p,m['ma60']*1.15);distance('冷却界线',p,m['ma60']*1.05)
-        elif code=='588170' and s['status']!='error':
-            levels=reclaim_levels(s)
-            for label,limit in levels:distance(label,p,limit)
-            if not levels:lines.append('五日低点及历史信号日价格待核实。')
-    if s.get('reason') and not any(s['reason'] in line for line in lines):lines.append(s['reason'])
-    return ''.join('<li>'+escape(x)+'</li>' for x in lines if x)
+def basis(code,s,state,asset,source):
+    from asset_states import STATE_CATALOG
+    from monitor_universe import RESEARCH, VERSION
+    d=s['details'];m=s['metrics'];observe=d.get('observation_only')
+    version=d.get('strategy_version')
+    rule='band16' if code in ('004433','515880') and version==VERSION else version
+    title=d.get('strategy_presentation',{}).get('title') or RULES.get(code,'趋势观察')
+    html='<details class="etf-basis"><summary>查看判断依据</summary><p class="strategy-name">'+escape(title)+'</p>'
+    if not observe:
+        rows={str(r['window']):r for r in RESEARCH['experiments'] if r['asset']==asset and r['rule']==rule and r['source']==('NAV' if code=='004433' else 'ETF')}
+        html+='<div class="curve-ranges" role="group" aria-label="历史回测区间">'
+        for year in ('1','3','5'):
+            pressed='true' if year=='5' else 'false'
+            html+=f'<button type="button" data-years="{year}" aria-pressed="{pressed}" onclick="selectEtfPeriod(this)">近{year}年</button>'
+        html+='</div>'
+        for year in ('1','3','5'):
+            r=rows.get(year,{})
+            hidden='' if year=='5' else ' hidden'
+            html+=f'<div data-window="{year}"{hidden}><dl class="strategy-stats">'
+            for label,key in [('历史年化收益率','annual'),('最大回撤','drawdown')]:
+                val=r.get(key);value=f'{val:.2f}%' if val is not None else '暂无'
+                html+=f'<div><dt>{label}</dt><dd>{value}</dd></div>'
+            period=r['start']+' 至 '+r['end'] if r else '该区间暂无匹配的回测'
+            html+='</dl><small>'+period+'</small></div>'
+        key=d.get('strategy_id') or ('us_equity' if code=='513100' else s.get('asset_type'))
+        allowed=d.get('enabled_decisions') or ['buy','watch','exit']
+        html+='<h3>买卖条件</h3><dl class="etf-rules">'
+        for action,label,_,meaning in STATE_CATALOG.get(key,[]):
+            if action in allowed:
+                if action=='watch' and code in ('510500','588000'):meaning='未触发交易时维持原策略状态。'
+                html+='<dt>'+escape(label)+'</dt><dd>'+escape(meaning)+'</dd>'
+        html+='</dl>'
+    fields={'510500':[('收盘','price',''),('MA120','ma120',''),('PE分位','valuation_percentile','%'),('PB分位','pb_percentile','%')],
+            '588000':[('收盘','price',''),('MA16','ma16','')],
+            '513100':[('收盘','price',''),('MA20','ma20',''),('12个月动量','momentum12_pct','%'),('相对MA60偏离','ma60_deviation_pct','%')],
+            '588170':[('收盘','price',''),('MA20','ma20','')]}
+    values=[(name,m.get(k),unit) for name,k,unit in fields.get(code,[])]
+    if state:values=[('含分红净值指数' if code=='004433' else '收盘',state['value'],''),('MA16',state['ma'],'')]
+    if code=='588170' and s['status']!='error':values.extend((k,v,'') for k,v in reclaim_levels(s))
+    if code=='588000':values.append(('下一交易日窗口序号',d.get('next_window_day'),''))
+    if state and not observe:values.append(('理论仓位','持有' if state['held'] else '空仓',''))
+    if code=='588170':values.append(('理论仓位',{'1.0':'全仓','0.5':'半仓','0.0':'空仓'}.get(str(d.get('target_exposure'))),''))
+    html+='<h3>当前判断数据</h3><p>'
+    formatted=[]
+    for label,value,unit in values:
+        text='暂无' if value is None else (f'{value:.4f}'.rstrip('0').rstrip('.') if isinstance(value,(int,float)) else str(value))+unit
+        formatted.append(escape(label+' '+text))
+    html+=' · '.join(formatted)+'</p>'
+    notes=[source,s.get('date') or '日期待核实']
+    if code=='510500':notes.append('估值取自已披露的滞后月度 PE、PB')
+    if not observe:notes.append('场外历史模拟，每笔10元。年化按峰值占用本金计算，含空仓期；回撤按该本金加逐日盈亏计算。')
+    if code=='588000':notes.append('2026年11月29日启用，此前为历史回放。')
+    if code in ('515880','004433'):notes.append('历史筛选结果，尚待前瞻验证。')
+    if observe:notes.append('仅观察，未启用交易策略。')
+    return html+'<small>'+escape(' · '.join(notes))+'</small></details>'
 
 def render_asset(s,data):
     from asset_states import render_rail
@@ -139,9 +164,9 @@ def render_asset(s,data):
     meta=f'data-market-status="{s["status"]}" data-market-date="{s.get("date","")}" data-event="{event_label}" data-observe="{int(observe)}" data-invalid="{int(bool(details.get("insufficient_history") or details.get("data_warning") or code in data.get("errors",{}) or s["status"]=="error"))}"'
     body=f'<article class="card market-card" data-asset-symbol="{code}" {meta}><h2>{escape(name)}</h2><div class="market-pair">{columns}</div>'
     body+=f'<p class="market-alert" data-etf-day="{quote.get("day","")}" data-nav-day="{unit.get("day","")}" data-access-day="{terms_info.get("day","")}" data-otc="{c or ""}">'+escape(' · '.join(alert))+'</p>'+rail
-    body+='<details><summary>查看判断依据</summary><p>'+escape(RULES.get(code,'趋势观察'))+' · '+source+' · '+s.get('date','日期待核实')+'</p><ul>'+basis(code,s,state)+'</ul>'
+    body+=basis(code,s,state,a['asset'],source)
     if c:
-        if not observe:body+='<p>收盘后确认市场信号；场外在下一可申请开放日按未知净值成交。支付宝、微信额度以渠道确认为准。</p>'
+        body+='<details><summary>费率与赎回规则</summary>'
         body+='<p>'+escape(annual)+'。名义年费仅合计本产品披露项目；佣金、申赎费另计。</p>'
         body+='<p>'+escape(next((t for t in reversed(terms) if '赎回费率' in t),'赎回费率待核实'))+'</p>'
         fee=eq.get('fee',{})
@@ -149,9 +174,9 @@ def render_asset(s,data):
             parts=['未列该项' if x is None else f'{x:.2f}%' for x in fee['parts']]
             body+='<p>ETF 管理 / 托管 / 销售服务：'+' / '.join(parts)+' · '+fee['day']+'</p>'
         body+=f'<p>行情：腾讯日线、天天基金单位净值。<a href="https://fundf10.eastmoney.com/jbgk_{etf}.html">场内费率</a> · <a href="https://fundf10.eastmoney.com/jjfl_{c}.html">场外条款</a></p>'
-    else:body+='<p>来源：中证指数，中国海洋经济股票价格指数。</p>'
+        body+='</details>'
     alternatives=''
     if code=='513100':
         fees=read(RELEASE/'alternative_redemption.json',{})
         alternatives='<div id="nasdaqAlternatives" data-fees="'+escape(json.dumps(fees,ensure_ascii=False),quote=True)+'"></div>'
-    return body+'</details>'+alternatives+'</article>'
+    return body+alternatives+'</article>'
