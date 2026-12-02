@@ -177,7 +177,7 @@ def render_today_categories(contents=None,monitor=None):
  monitor=monitor or loaded()
  contents=dict(contents)
  contents['industry']=contents.get('industry','')+additions(monitor)
- contents['exit']='<p>按渠道核算剩余成本与预计赎回费用。净到账超过成本至少1元时人工确认。</p><div id="exitPositions">正在读取本机账本…</div>'
+ contents['exit']='<div id="exitPositions">正在读取本机账本…</div>'
  if 'stock' not in contents:
   from stock_monitor import render as render_stocks
   contents={**contents, 'stock':render_stocks()}

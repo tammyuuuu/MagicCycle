@@ -47,10 +47,12 @@
     if(!(p.quantity>0&&p.cost!=null&&nav>0&&date&&lots?.length))return null;
     const units=lots.reduce((a,l)=>a+l.q*(1-feeFor(p.code,days(l.date,date),l)),0);
     if(!(units>0)||lots.some(l=>l.date>date))return null;
+    return redemption(p,nav,units);
+  }
+  function redemption(p,nav,units){
     const net=cents(units*nav),pnl=cents(net-p.cost);
-    return {fee:cents(p.quantity*nav-net),net,pnl,even:Math.ceil(p.cost/units*1e4)/1e4,
-      target:Math.ceil((p.cost+1)/units*1e4)/1e4,
-      label:pnl>=1?'盈利退出 · 人工确认赎回':pnl>=0?'已经回本 · 继续等待':pnl>=-1?'接近回本 · 关注':'等待回本'};
+    return {net,pnl,fee:cents(p.quantity*nav-net),even:Math.ceil(p.cost/units*1e4)/1e4,
+      label:pnl>0?'盈利退出':pnl===0?'已经回本':pnl>=-1?'接近回本':'继续等待'};
   }
   if(typeof module!=='undefined')module.exports={estimate,fifo,rate};
   if(typeof document==='undefined')return;
@@ -109,14 +111,15 @@
       const anchor=group.filter(t=>t.type==='holding').sort((a,b)=>a.date.localeCompare(b.date)).at(-1);
       const unchanged=anchor&&!group.some(t=>['trade','cycle'].includes(t.type)&&t.date>(anchor.valuationDate||anchor.date));
       const anchorNav=anchor?.valuationDate&&prices.get(anchor.valuationDate);
-      let q=p.quantity,approx=p.wasEstimated,method=p.unitSource||'账本实际份额';
-      if(unchanged&&anchor.quantity>0){q=anchor.quantity;approx=false;method='账本实际份额';}
+      let q=p.quantity,approx=p.wasEstimated;
+      if(unchanged&&anchor.quantity>0){q=anchor.quantity;approx=false;}
       else if(unchanged&&anchor.value>0&&anchorNav>0&&(!(q>0)||approx)){
-        q=anchor.value/anchorNav;approx=true;method=anchor.valuationDate+' 市值 '+anchor.value+' ÷ 同日净值 '+anchorNav;
+        q=anchor.value/anchorNav;approx=true;
       }
+      const estimatedShares=approx;
       const position={...p,quantity:q};
-      let lots=fifo(group,position),lotMethod='账本成交批次';
-      if(lots?.some(l=>l.estimatedDate)){approx=true;lotMethod='按账本交易日估计持有期，缺成交确认日期';}
+      let lots=fifo(group,position);
+      if(lots?.some(l=>l.estimatedDate)){approx=true;}
       if(!lots&&q>0&&p.code==='000051'){
         const buys=group.filter(t=>t.type==='trade');
         const dates=data.exitPrices||[];
@@ -128,12 +131,12 @@
           });
           if(inferred.every(Boolean)){
             const sum=inferred.reduce((v,l)=>v+l.q,0);
-            lots=inferred.map(l=>({...l,q:l.q*q/sum}));approx=true;lotMethod=buys.length+'笔申购按15点截点、历史净值和下一开放日推算，按份额比例分配';
+            lots=inferred.map(l=>({...l,q:l.q*q/sum}));approx=true;
           }
         }
       }
       if(!lots&&unchanged&&anchor.stableFrom&&anchor.valuationSource&&q>0&&p.code!=='000051'){
-        lots=[{q,date:anchor.stableFrom}];approx=true;lotMethod='按账本份额稳定起点 '+anchor.stableFrom+' 估计持有期';
+        lots=[{q,date:anchor.stableFrom}];approx=true;
       }
       const issues=[];
       if(!(q>0))issues.push('缺实际份额或同一估值日的市值和单位净值');
@@ -163,40 +166,30 @@
       let calc=applicable?estimate(position,lots,nav,confirm,feeFor):null;
       if(!calc&&confirmedRate!==null&&q>0&&nav>0&&p.cost!=null){
         const units=q*(1-confirmedRate);
-        if(units>0){
-          const net=cents(units*nav),pnl=cents(net-p.cost);
-          calc={net,pnl,fee:cents(q*nav-net),target:Math.ceil((p.cost+1)/units*1e4)/1e4,label:pnl>=1?'盈利退出':pnl>=0?'已经回本 · 继续等待':pnl>=-1?'接近回本 · 关注':'等待回本'};
-        }
+        if(units>0)calc=redemption(position,nav,units);
       }
       if(!calc&&(!tiers.length||lots&&confirm&&!applicable))issues.push('缺匹配的公开赎回费率');
-      const scenarios=tiers.filter(r=>q>0&&p.cost!=null&&nav>0).map(r=>{
-        const net=cents(q*nav*(1-r)),pnl=cents(net-p.cost);
-        return {r,pnl,gap:Math.max(0,cents(1-pnl)),target:Math.ceil((p.cost+1)/(q*(1-r))*1e4)/1e4};
-      });
       const node=el('article','');node.className='card exit-card';
-      node.append(el('h2',(p.name||p.code)+' · '+p.channel));
-      node.append(el('p','剩余本金 '+money(p.cost)+'元 · 当前净值 '+(nav??'缺失')+'（'+(day||'日期缺失')+'）'));
-      if(calc)node.append(el('p','预计扣费后盈亏 '+money(calc.pnl)+'元 · 距离盈利1元还差 '+money(Math.max(0,cents(1-calc.pnl)))+'元 · 盈利1元参考净值 '+calc.target.toFixed(4)));
-      const label=calc?(approx?'估算':'按实际批次精确计算'):(scenarios.length?'费率情景估算':'无法计算');
-      const advice=calc?(calc.pnl>=1?'达到参考门槛，请核对渠道赎回预览':calc.label):issues.join('；');
-      node.append(el('strong',label+' · '+advice));
-      if(!timely(day))node.append(el('small','采用最近已公布净值，新一期净值待更新。'));
-      if(row?.[4]!=='开放赎回'||data.access?.[p.code]?.day!==today||!terms[0]?.includes('赎回状态 开放赎回'))node.append(el('small','当日赎回开放状态需在渠道确认。'));
+      node.append(el('h2',(p.name||'基金')+' · '+p.code+' · '+p.channel));
+      node.append(el('p','剩余本金 '+money(p.cost)+' 元'));
+      const metrics=el('dl','');metrics.className='strategy-stats';
+      function metric(label,value){
+        const cell=el('div','');cell.append(el('dt',label),el('dd',value));metrics.append(cell);
+      }
+      metric('预计扣费后盈亏',money(calc?.pnl)+' 元');
+      if(!calc||calc.pnl<=0)metric('距离回本',calc?money(Math.max(0,-calc.pnl))+' 元':'—');
+      node.append(metrics);
+      node.append(el('strong',calc?calc.label+(approx||confirmedRate===null?'（估算）':''):'继续等待'));
+      if(!calc)node.append(el('small',issues.join('；')||'暂缺测算依据'));
+      else if(calc.pnl>0)node.append(el('small','请核对渠道赎回预览，再人工确认。'));
+      node.append(el('small','净值日期 '+(day||'缺失')+(day&&!timely(day)?' · 待更新':'')));
       const extra=el('details','');extra.append(el('summary','查看退出测算'));
-      extra.append(el('p',p.code+' · '+(q>0?q.toFixed(4)+'份 · '+method:'缺少份额依据')));
-      if(lots?.length)extra.append(el('p',lotMethod+' · '+lots.length+'批 · 按 '+(confirm||'未知日期')+' 确认测算'));
-      if(lots?.length){
-        const batch=el('details','');batch.append(el('summary','份额与持有期限'));
-        for(const l of lots)batch.append(el('p',l.q.toFixed(4)+'份 · '+(approx?'估计持有':'持有')+days(l.date,today)+'天 · 参考免赎日期 '+tradeDay(l.date,feeDays[p.code])));
-        extra.append(batch);
-      }
-      if(calc)extra.append(el('small',confirmedRate!==null?'采用当日渠道实收费率':'采用公开分档费率，渠道费用以预览为准。'));
-      if(calc)extra.append(el('p','预计费用 '+money(calc.fee)+'元 · 净到账 '+money(calc.net)+'元'));
-      if(!calc||approx){
-        const target=calc?extra:node;
-        for(const v of scenarios)target.append(el('p','全份额按 '+(v.r*100).toFixed(2)+'%：盈亏 '+money(v.pnl)+'元 · 距盈利1元差 '+money(v.gap)+'元 · 参考净值 '+v.target.toFixed(4)));
-      }
-      extra.append(el('small','最终以渠道份额、赎回预览和成交确认记录为准。'));
+      const fields=[
+        [estimatedShares?'估算份额':'实际份额',q>0?(estimatedShares?q.toFixed(4):String(q))+' 份':'—'],
+        ['当前净值',nav?.toFixed(4)],['回本参考净值',calc?.even.toFixed(4)],
+        ['预计赎回费',money(calc?.fee)+' 元'],['预计净到账金额',money(calc?.net)+' 元']
+      ];
+      for(const [label,value] of fields)extra.append(el('div',label+'　'+(value||'—')));
       node.append(extra);box.append(node);
     }
     if(!box.children.length&&!allClosed)box.append(el('p','本机账本暂无可核算的退出池持仓，清仓状态待确认。'));
