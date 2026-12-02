@@ -65,26 +65,8 @@ def _build_page(etfs_reps, gen_time: str, using_saved: bool,
     import monitor_universe as watch
     monitor=watch.loaded(output_dir)
     etfs_reps=[it for it in etfs_reps if it['code'] in watch.LEGACY]
-    cards = []
-    for i, item in enumerate(etfs_reps):
-        code, name, idx = item["code"], item["name"], item["index"]
-        signal_code = item.get("signal_code")
-        rep = item["rep"]
-        if rep.get("error"):
-            cards.append(f'<div class="card"><h2>{code} {name}</h2>'
-                         f'<div>行情暂无</div></div>')
-            continue
-        summary = item.get("summary")
-        if summary:
-            extra = ""
-            if item.get("signal_code"):
-                extra += f'<p class="muted">参考行情：{item["signal_code"]}；并非联接基金实际净值。</p>'
-            a=next(a for a in watch.ASSETS.values() if a['exchange_etf']==code)
-            extra+=watch.product_info(a,monitor)+'<p>现行策略 '+a['study_rule']+' · 历史回放，非实盘成绩。</p>'
-            cards.append(_summary_card(summary, extra))
-            continue
-        # Legacy card fields are not part of the current signal UI.
-        cards.append('<div class="card"><p class="err">信号摘要暂不可用，请重新生成。</p></div>')
+    from today_cards import render_asset
+    cards=[render_asset(it.get("summary") or dict(symbol=it["code"],status="error",date="",action="待更新",details={},metrics={}),monitor) for it in etfs_reps]
     from correlation_data import investment_script as build_investment_script
     investment_script = build_investment_script(access_snapshot) if output_dir is None else ''
     with open(os.path.join(BASE_DIR, "templates", "_invest_tools.html"), encoding="utf-8") as f:
@@ -207,6 +189,17 @@ def main(out_path: str = DEFAULT_OUT, offline: bool = False, *, _local_only: boo
     if not _local_only:
         refresh_stocks()
     from monitor_universe import snapshot
+    if not _local_only:
+        from display_quotes import refresh
+        refresh(Path(out_path).resolve().parent)
+    directory=Path(out_path).resolve().parent
+    directory.mkdir(parents=True,exist_ok=True)
+    if _local_only and not (directory/'display_quotes.json').exists():
+        original=Path(BASE_DIR)/'docs'/'display_quotes.json'
+        if original.exists():shutil.copyfile(original,directory/'display_quotes.json')
+    from display_quotes import observe_signals
+    previous=Path(out_path).with_suffix('.json')
+    observe_signals(directory,[i.get('summary') for i in etfs_reps],json.loads(previous.read_text(encoding='utf8')) if previous.exists() else [])
     snapshot(Path(out_path).resolve().parent,not _local_only)
     html = _build_page(etfs_reps, gen_time, using_saved, stale_note, access_snapshot, output_dir=os.path.dirname(os.path.abspath(out_path)))
     os.makedirs(os.path.dirname(out_path), exist_ok=True)

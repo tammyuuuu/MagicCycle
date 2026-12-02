@@ -55,43 +55,19 @@
  window.PurchaseMonitorPolicy.tradeLabel=tradeLabel;
  window.PurchaseMonitorPolicy.feeLines=feeLines;
  function render(){
-  const root=document.getElementById('today-category-us');if(!root)return;
-  let card=document.getElementById('usPurchaseMonitor');if(!card){card=document.createElement('section');card.id='usPurchaseMonitor';card.className='workspace card';root.appendChild(card);}
-  const snap=window.FUND_ACCESS_MONITOR,D=window.WORKSPACE_DATA,selection=document.getElementById('candidateSelect')?.value;
-  const strategy=D?.research?.strategies.find(s=>s.id===selection),S=window.XingxunStore,profile=S?.profile(),budget=(S?.latestSnapshot()?.total_assets??0)*(profile?.ratio??.1);
-  const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());
-  let plan;try{if(window.XingxunWorkspace?.plan)plan=window.XingxunWorkspace.plan;else if(strategy)plan=window.InvestmentPlanner.plan({profile,strategy,data:D,date:day,capitalPool:window.CapitalPool,valuation:window.PortfolioValuation});}catch(e){}
-  const rows=[...(snap?.rows||[])];
-  // Retain the original channel list, and show the exact research products without claiming a quota.
-  for(const [code,index] of [['161130','纳指100'],['050025','标普500']])if(!rows.some(r=>r.code===code)&&D?.funds?.[code]){
-   const f=D.funds[code],c=D.trading_conditions?.[code],nav=f.nav.at(-1);
-   rows.push({code,index,kind:'us',name:f.name,channel:'支付宝 / 微信 / 官方渠道需自行核实',unit_nav:nav?.[1],nav_date:nav?.[0],nav_purchase_status:c?.status,nav_state:'保存研究净值',buy_pct:c?.buy_pct,product_url:'https://fundf10.eastmoney.com/jjfl_'+code+'.html',nav_source:'https://fundf10.eastmoney.com/jjjz_'+code+'.html',note:'保存状态：'+(c?.status||'未知')+'（'+(c?.as_of||'无日期')+'）；不代表当前个人渠道可买。'});
-  }
-  const selectedIndex=card.dataset.selectedIndex||'纳指100';
-  const groups=['纳指100','标普500'];
-  card.innerHTML=`<h2>美股基金购买监测</h2><div class="today-categories"><div class="guide-tabs" aria-label="美股基金指数分类">${groups.map((index,i)=>`<button type="button" data-monitor-index="${index}" aria-pressed="${index===selectedIndex}" aria-controls="monitor-group-${i}">${index==='纳指100'?'纳指基金':'标普基金'}</button>`).join('')}</div></div><div class="monitor-groups">${groups.map((index,i)=>{
-   const peers=rows.filter(r=>r.kind==='us'&&r.index===index);
-   const common=[['management_pct','管理费'],['custody_pct','托管费'],['service_pct','销售服务费']].filter(([key])=>peers.length>1&&Number.isFinite(peers[0][key])&&peers.every(r=>r[key]===peers[0][key])).map(([key,label])=>`${label} ${peers[0][key]}% / 年`);
-   return `<div id="monitor-group-${i}" ${index===selectedIndex?'':'hidden'}>${common.length?`<p class="monitor-common">本组相同：${common.map(esc).join(' · ')}</p>`:''}${peers.map(r=>{
-    const code=index==='纳指100'?'161130':'050025',p=plan?.rows?.find(p=>p.code===r.code),reference=p?.action==='买入'?p.amount:budget*(strategy?.weights?.[code]||0),result=judge({row:r,snapshot:snap,day,strategy,needed:reference,planRow:p});
-    return {r,result,matching:!!strategy?.weights?.[r.code]};
-   }).sort(recommendationOrder).map(({r,result})=>{
-    const q=r.quota,status=statusOf(r),sub=Number.isFinite(r.subscription_pct)?r.subscription_pct:r.buy_pct;
-    const date=status.date&&status.date!==day?'（'+status.date+'）':'';
-    const quotaText=/暂停申购/.test(status.text)?'暂停期间不可申购':q?`直销 ${q.direct_limit??'未公布'} / 代销 ${q.retail_limit??'未公布'} 元/日${q.source_date!==day||snap?.updated_at?.slice(0,10)!==day?'（保存额度 '+q.source_date+'）':''}`:/暂停申购/.test(status.text)?'暂停期间不可申购':'未取得公开额度';
-    const annual=feeLines(r,peers)||(!Number.isFinite(r.management_pct)&&Number.isFinite(r.fee_pct)?`<div><dt>年费合计参考</dt><dd>${r.fee_pct}%</dd></div>`:'');
-    return `<article class="monitor-row" data-monitor-code="${esc(r.code)}"><div class="monitor-heading"><a href="${esc(r.product_url)}" target="_blank" rel="noopener">${esc(r.name)} <small>${esc(r.code)}</small></a><strong class="monitor-decision">${tradeLabel(result)}</strong></div><dl class="monitor-facts"><div><dt>额度</dt><dd>${esc(quotaText)}</dd></div><div><dt>申购状态</dt><dd>${esc(status.text+date)}</dd></div><div><dt>申购费</dt><dd>${Number.isFinite(sub)?esc(sub)+'%'+(r.subscription_channel?'（页面参考）':'（保存参考）'):'未取得费率'}</dd></div>${annual}</dl>${r.note?.includes('主动')?'<p class="monitor-exception">主动FOF，另有底层基金费用</p>':''}<details class="monitor-source"><summary>来源</summary><p>申购状态、费率：${esc(r.terms_as_of||r.nav_date||'—')} · ${esc(r.subscription_channel||'保存资料')}。${esc(r.subscription_basis||'')}<br>${esc(r.channel||'')}<br>买卖信号：${esc(result.opportunity.date||'—')}，指数策略参考。</p><a href="${esc(r.terms_source||r.nav_source)}" target="_blank" rel="noopener">申购与费率来源</a></details></article>`;
-   }).join('')}</div>`;
-  }).join('')}</div><p class="monitor-common">额度更新 ${esc(snap?.updated_at?.slice(0,10)||'日期缺失')} · <a href="${esc(snap?.quota_source||'https://qdiilimit.com/')}" target="_blank" rel="noopener">公开额度来源</a></p>${(snap?.future_alerts||[]).map(t=>`<p class="monitor-exception">${esc(t)}</p>`).join('')}`;
+  const host=document.getElementById('nasdaqAlternatives');
+  if(!host)return;
+  const rows=window.FUND_ACCESS_MONITOR?.rows||[];
+  const peers=['019441','022525','161130'].map(code=>rows.find(r=>r.code===code&&r.index==='纳指100')).filter(Boolean);
+  const redemption=JSON.parse(host.dataset.fees||'{}');
+  const opened=host.querySelector('details')?.open;
+  host.innerHTML='<details '+(opened?'open':'')+'><summary>纳指备选基金</summary>'+peers.map(r=>{
+   const parts=[r.management_pct,r.custody_pct,r.service_pct];
+   const fee=parts.every(Number.isFinite)?parts.reduce((a,b)=>a+b,0).toFixed(2)+'%':'待核实';
+   return '<p><b>'+esc(r.name)+' '+esc(r.code)+'</b><br>综合年费率 '+fee+' · '+esc(r.purchase_status||r.nav_purchase_status||'申购状态待确认')+'（'+esc(r.terms_as_of||r.nav_date||'日期待核实')+'）<br>支付宝额度待确认 · 微信额度待确认<br>免赎回费期限 '+esc(redemption[r.code]?.period||'待核实')+'</p>';
+  }).join('')+'</details>';
  }
- document.addEventListener('click',event=>{
-  const button=event.target.closest?.('[data-monitor-index]');if(!button)return;
-  const card=button.closest('#usPurchaseMonitor');if(!card)return;
-  card.dataset.selectedIndex=button.dataset.monitorIndex;
-  card.querySelectorAll('[data-monitor-index]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
-  card.querySelectorAll('.monitor-groups>div').forEach(panel=>panel.hidden=panel.id!==button.getAttribute('aria-controls'));
- });
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',render);else render();
- window.addEventListener('xingxun:account-change',render);
+
  window.renderPurchaseMonitor=render;
 })();

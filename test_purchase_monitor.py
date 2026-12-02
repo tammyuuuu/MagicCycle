@@ -46,7 +46,15 @@ class PurchaseMonitorTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=test_root) as directory:
             self.assertEqual(Path(directory).resolve().parent,test_root.resolve())
             out=Path(directory)/'index.html'
-            with patch('purchase_monitor.update_snapshot',return_value=snapshot) as refresh,patch.object(export_alerts.fetcher,'fetch_etf_daily',side_effect=ValueError('offline fixture')),patch.object(export_alerts,'_build_page',return_value='<html></html>') as build,patch.object(export_alerts.shutil,'copy2'),patch.object(export_alerts.shutil,'copytree'):
+            with (
+                patch('purchase_monitor.update_snapshot',return_value=snapshot) as refresh,
+                patch.object(export_alerts.fetcher,'fetch_etf_daily',side_effect=ValueError('offline fixture')),
+                patch('account_nav.build_snapshot',return_value={}),patch('market_nav.update',return_value={'funds':[]}),
+                patch('stock_monitor.refresh'),patch('monitor_universe.snapshot'),patch('display_quotes.refresh'),
+                patch('build_pwa_release.build_release'),
+                patch.object(export_alerts,'_build_page',return_value='<html></html>') as build,
+                patch.object(export_alerts.shutil,'copy2'),patch.object(export_alerts.shutil,'copytree')
+            ):
                 export_alerts.main(str(out))
                 self.assertEqual(Path(refresh.call_args.args[0]),Path(directory)/'purchase_monitor.json')
                 self.assertIs(build.call_args.args[-1],snapshot)

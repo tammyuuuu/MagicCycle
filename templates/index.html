@@ -47,7 +47,7 @@ async function loadAlerts(){
   const selectedCategory=box.querySelector('.today-categories')?.dataset.selectedCategory||box.dataset.selectedCategory||'broad';
   box.dataset.selectedCategory=selectedCategory;
   box.innerHTML='<div>加载中…（首次需联网拉数据，稍候）</div>';
-  const payload={params:(STATE.saved?.params||STATE.defaults),sell_rules:(STATE.saved?.sell_rules||STATE.sell_rules)};
+  const payload={market_cards:true,params:(STATE.saved?.params||STATE.defaults),sell_rules:(STATE.saved?.sell_rules||STATE.sell_rules)};
   try{
     const r=await fetch('/api/alerts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
     const list=await r.json();
@@ -55,18 +55,8 @@ async function loadAlerts(){
     box.innerHTML={{ today_categories | tojson }};
     selectTodayCategory(box.querySelector('[data-category="'+box.dataset.selectedCategory+'"]'));
     for(const it of list.filter(it=>["510500","588000","513100","588170"].includes(it.code))){
-      const card=document.createElement('div'); card.className='card';card.dataset.assetSymbol=it.code;
-      const meta=STATE.etfs.find(e=>e.code===it.code)||it;
-      const target=meta.strategy_mode==='us_monthly_trend'?$('#usList'):meta.asset_type==='macro_asset'?$('#macroList'):meta.asset_type==='sector_etf'?$('#industryList'):$('#broadList');
-      if(it.error){ card.innerHTML=`<b>${safeText(it.code)} ${safeText(it.name)}</b><div>行情暂无</div>`; target.appendChild(card); continue; }
-      const s=it.summary, m=s.metrics;
-      card.innerHTML=`<h2>${safeText(it.name)} <span class="muted">${safeText(it.code)}</span></h2>
-        <p>数据日 ${s.date} · 当前 ${m.price} · 当日涨跌 ${m.day_change_pct==null?'暂无':m.day_change_pct.toFixed(2)+'%'}</p>
-        ${assetStateRail(s)}${it.signal_code?`<p class="muted">参考行情：${it.signal_code}；并非联接基金实际净值。</p>`:''}
-        <details><summary>查看判断依据</summary>${assetStrategyBasis(s)}</details>
-`;
-      card.insertAdjacentHTML("beforeend",({{ monitor_product_html | tojson }})[it.code]||"");
-      target.appendChild(card);
+      const target=it.code==='513100'?$('#usList'):it.code==='588170'?$('#industryList'):$('#broadList');
+      target.insertAdjacentHTML(it.code==='588170'?'afterbegin':'beforeend',it.market_html);
     }
     window.renderPersonalMonitor?.();
     refreshValuationPreference();

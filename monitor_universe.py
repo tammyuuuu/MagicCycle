@@ -143,7 +143,7 @@ def research_details():
                 body.append(table(line.strip('|').split('|'),[r.strip('|').split('|') for r in rows[1:]]))
             elif line.strip():body.append('<p>'+escape(line.strip('# '))+'</p>')
         parts.append('<details><summary>'+title+'</summary>'+''.join(body)+'</details>')
-    return '<section class="card"><h2>正式监测 · 研究复核</h2><p>Test 2026-12-02.2 · 2026-12-02 导入 · 行情截至12月1日。历史模拟，新增策略等待前瞻验证。科创50自11月29日启用。</p><p>每笔10元，预算2000元。投入年化以净现金占用峰值为本金，含空仓时间；预算收益按盈亏÷2000。短样本期限留空。</p>'+''.join(parts)+'</section>'
+    return '<section class="card"><h2>正式监测 · 研究复核</h2><p>Test 2026-12-02.2 · 2026-12-02 导入 · 行情截至12月1日。历史模拟，新增策略等待前瞻验证。科创50自11月29日启用。<a href="https://tammyuuuu.github.io/MagicCycle/monitor_snapshot.json">查看前瞻信号记录（journal）</a></p><p>每笔10元，预算2000元。投入年化以净现金占用峰值为本金，含空仓时间；预算收益按盈亏÷2000。短样本期限留空。</p>'+''.join(parts)+'</section>'
 
 def product_info(a,data):
     c=a['otc'];row=data['latest'].get(c)
@@ -177,24 +177,13 @@ def sector_summaries(data):
     return rows
 
 def additions(data):
-    from asset_states import render_rail
-    cards=[]
-    for summary in sector_summaries(data):
-        name=summary['name']
-        a=ASSETS[name];code=a['otc'] if name=='有色金属' else a['exchange_etf'] or '932056'
-        s=data['states'][code];observe=name in ('电网设备','海洋经济')
-        reason=summary['reason']
-        event=s['event']
-        status='watch' if observe or not event or event[0]!=s['day'] else ('buy' if s['held'] else 'exit')
-        rail='' if observe else render_rail(summary)
-        info=product_info(a,data)
-        cards.append(f'<article class="card" data-asset-symbol="{code}"><h2>{name} <span class="muted">{code}</span></h2><p>{s["day"]} · {"含分红指数" if name=="有色金属" else "收盘"} {s["value"]:.4f} · MA16 {s["ma"]:.4f}</p>{rail}<p>{reason} · '+('研究观察' if observe else VERSION+' · 历史筛选，前瞻记录中。最近转换 '+(' '.join(event) if event else '暂无'))+'</p>'+info+'</article>')
-    return ''.join(cards)
+    from today_cards import render_asset
+    return ''.join(render_asset(s,data) for s in sector_summaries(data))
 
 def loaded(directory=None):
     folder=Path(directory or ROOT/'docs')
     data=read(folder/'monitor_snapshot.json',None)
-    if data:return data
+    if data:return {**data,'display':read(folder/'display_quotes.json',{})}
     # Local previews can use the pinned public observations without network access.
     seed=read(RELEASE/'seed.json',{})
     return dict(exitPrices=[r[:2] for r in seed['000051'][-750:]],latest={c:r[-1] for c,r in seed.items()},states={c:band(seed[c],c=='004433') for c in ('004433','515880','561380','932056')},errors={},journal=[])

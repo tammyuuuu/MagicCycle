@@ -55,7 +55,7 @@ window.summaryWithValuationYears=function(summary,years){
 window.refreshValuationPreference=function(){
  const years=selectedValuationYears(),select=document.getElementById('valuationYears');if(select)select.value=String(years);
  const list=(window.STRATEGY_SUMMARIES||[]).filter(Boolean).map(s=>summaryWithValuationYears(s,years));
- for(const s of list){if(s.asset_type!=='broad_etf')continue;const card=document.querySelector('[data-asset-symbol="'+s.symbol+'"]');if(!card)continue;const rail=card.querySelector('.state-position'),basis=card.querySelector('.strategy-basis');if(rail)rail.outerHTML=assetStateRail(s);if(basis){card.querySelector('.strategy-summary')?.remove();basis.outerHTML=assetStrategyBasis(s);}}
+ for(const s of list){if(s.asset_type!=='broad_etf')continue;const card=document.querySelector('[data-asset-symbol="'+s.symbol+'"]');if(!card||card.classList.contains("market-card"))continue;const rail=card.querySelector('.state-position'),basis=card.querySelector('.strategy-basis');if(rail)rail.outerHTML=assetStateRail(s);if(basis){card.querySelector('.strategy-summary')?.remove();basis.outerHTML=assetStrategyBasis(s);}}
  if(window.setInvestmentSummaries)window.setInvestmentSummaries(list);
  window.TODAY_STRATEGY_SUMMARIES=list;
  window.TODAY_STRATEGY_SOURCE=window.STRATEGY_SUMMARIES;
@@ -63,4 +63,44 @@ window.refreshValuationPreference=function(){
 };
 window.changeValuationYears=function(value){if(![3,5,10].includes(Number(value)))return;window.BROAD_VALUATION_YEARS=Number(value);try{localStorage.setItem('valuationYears',String(value));}catch(e){}refreshValuationPreference();};
 document.addEventListener('DOMContentLoaded',refreshValuationPreference);
+
+function refreshMarketSummary(){
+ const out=document.getElementById('marketSummary');if(!out)return;
+ const now=new Date(Date.now()+8*3600000),today=now.toISOString().slice(0,10),calendar=window.ASHARE_CALENDAR;
+ function previous(d){return new Date(Date.parse(d)-86400000).toISOString().slice(0,10);}
+ function session(d){return ![0,6].includes(new Date(d).getUTCDay())&&!(calendar?.closed_ranges||[]).some(([a,b])=>a<=d&&d<=b);}
+ function priorOpen(d){while(!session(d))d=previous(d);return d;}
+ const expected=priorOpen(now.getUTCHours()<16?previous(today):today);
+ const counts={},events=[],stale=[],observed=[];
+ const names={add:'加仓',buy:'买入',watch:'观察',reduce:'减仓',exit:'退出'};
+ for(const card of document.querySelectorAll('.market-card')){
+   const d=card.dataset,name=card.querySelector('h2').textContent,bad=d.invalid==='1'||!d.marketDate||d.marketDate<expected;
+   if(d.observe==='1')observed.push(name);
+   else if(bad)stale.push(name);
+   else{counts[d.marketStatus]=(counts[d.marketStatus]||0)+1;if(d.event&&d.marketDate===today)events.push(name+' '+names[d.event]);}
+   const alert=card.querySelector('.market-alert');if(!alert)continue;
+   alert.dataset.base??=alert.textContent;
+   const warnings=[alert.dataset.base];
+   if(bad)warnings.push('策略资料待更新');
+   const recommendation=card.querySelector('.current-reason');
+   if(recommendation){
+     recommendation.dataset.original??=recommendation.innerHTML;
+     if(bad)recommendation.textContent='最新建议待更新，上方标记为上次策略状态。';
+     else if(recommendation.innerHTML!==recommendation.dataset.original)recommendation.innerHTML=recommendation.dataset.original;
+   }
+   if(alert.dataset.otc){
+     if(!alert.dataset.etfDay||alert.dataset.etfDay<expected)warnings.push('场内行情待更新');
+     const navExpected=alert.dataset.otc==='012870'?priorOpen(previous(expected)):expected;
+     if(!alert.dataset.navDay||alert.dataset.navDay<navExpected)warnings.push('联接净值待更新');
+     if(alert.dataset.accessDay!==today)warnings.push('当日申赎状态待核实');
+   }
+   alert.textContent=warnings.filter(Boolean).join(' · ');
+ }
+ out.replaceChildren(document.createTextNode('当前状态 '));
+ for(const [key,name] of Object.entries(names)){if(!counts[key])continue;const tag=document.createElement('span');tag.dataset.tone=key;tag.textContent=name+' '+counts[key];out.append(tag);}
+ out.append(document.createTextNode([observed.length?'仅观察 '+observed.length:'',stale.length?'待更新 '+stale.length:'',events.length?'今日已确认触发：'+events.join('、'):''].filter(Boolean).join(' · ')));
+}
+document.addEventListener('DOMContentLoaded',refreshMarketSummary);
+window.addEventListener('strategy-signals-updated',refreshMarketSummary);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshMarketSummary();});
 </script>

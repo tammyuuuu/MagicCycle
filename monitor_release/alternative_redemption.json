@@ -1,0 +1,20 @@
+{
+  "019441": {
+    "period": "满30天",
+    "source": "https://fundf10.eastmoney.com/jjfl_019441.html",
+    "checked": "2026-12-02",
+    "rule": "适用期限 赎回费率 小于7天 1.50% 大于等于7天，小于30天 0.10% 大于等于30天 0.00%"
+  },
+  "161130": {
+    "period": "满730天",
+    "source": "https://fundf10.eastmoney.com/jjfl_161130.html",
+    "checked": "2026-12-02",
+    "rule": "适用期限 赎回费率 小于等于6天 1.50% 大于等于7天，小于等于364天 0.50% 大于等于365天，小于等于729天 0.25% 大于等于730天 0.00%"
+  },
+  "022525": {
+    "period": "满30天",
+    "source": "https://cdn-thweb.tianhongjijin.com.cn/fundnotice/71deca3905a3c0f587d6e546be6016dd.pdf",
+    "checked": "2026-12-02",
+    "rule": "小于7天 1.50%，7至不足30天 1.00%，满30天 0.00%。"
+  }
+}

@@ -266,6 +266,13 @@ def api_alerts():
         except Exception as e:
             out.append({"code": item["code"], "name": item["name"],
                         "error": f"{type(e).__name__}: {e}"})
+    if (request.get_json(silent=True) or {}).get('market_cards'):
+        from monitor_universe import loaded, LEGACY
+        from today_cards import render_asset
+        data=loaded()
+        for item in out:
+            if item['code'] in LEGACY:
+                item['market_html']=render_asset(item.get('summary') or dict(symbol=item['code'],status='error',date='',action='待更新',metrics={},details={}),data)
     return jsonify(_as_plain(out))
 
 

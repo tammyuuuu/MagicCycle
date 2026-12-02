@@ -77,23 +77,27 @@
       };
       positions=window.PersonalLedger.tracking(records,quotes).positions;
     }
-    box.replaceChildren();
-    document.querySelectorAll('.monitor-personal').forEach(n=>n.remove());
-    const active=positions.filter(p=>!p.closed);
-    const settings=records.filter(r=>r.type==='settings').sort((a,b)=>a.date.localeCompare(b.date)).at(-1);
-    const limit=Math.min(2000,settings?.budget??2000,(settings?.assets??Infinity)*.1);
-    const missing=active.some(p=>p.cost==null);
-    const used=active.reduce((a,p)=>a+(p.cost??0),0);
-    const mapped={'001214':'006087','161130':'012870','021000':'012870'};
-    const others=document.querySelector('#other-monitor-holdings');
-    if(others){others.hidden=true;others.querySelector('div').replaceChildren();}
-    for(const p of active){
-      const exit=routes[p.code]?.includes(p.channel),code=mapped[p.code]||p.code;
-      const target=document.querySelector('[data-product="'+CSS.escape(code)+'"]');
-      if(!exit&&!target){
-        if(others){others.hidden=false;others.querySelector('div').append(el('p',(p.name||p.code)+' · '+p.code+' · '+p.channel+' · 市值 '+money(p.value)+' 元，继续在我的持仓跟踪。'));}
-        continue;
+    const costs=document.getElementById('holdingCosts');
+    if(costs){
+      costs.replaceChildren();
+      for(const p of positions.filter(p=>!p.closed)){
+        const group=records.filter(r=>r.code===p.code&&r.channel===p.channel);
+        const lots=fifo(group,p),nav=data.latest[p.code]?.[1]??p.nav;
+        const calc=estimate(p,lots,nav,confirm);
+        const trades=group.filter(r=>r.type==='trade');
+        const paid=trades.length&&trades.every(r=>Number.isFinite(r.fee))?money(trades.reduce((sum,r)=>sum+r.fee,0))+'元':'记录不全';
+        const age=lots?.length?lots.map(l=>days(l.date,today)+'天').join('、'):'批次待核实';
+        costs.append(el('p',(p.name||p.code)+' · '+p.channel+' · 持有 '+age+' · 已记录交易费用 '+paid+' · 预计赎回费 '+money(calc?.fee)+'元'));
       }
+      costs.parentElement.hidden=!costs.childElementCount;
+    }
+    box.replaceChildren();
+    const tab=document.querySelector('[data-category="exit"]');
+    const matching=positions.filter(p=>routes[p.code]?.includes(p.channel));
+    const allClosed=Object.entries(routes).every(([code,channels])=>channels.every(channel=>matching.some(p=>p.channel===channel&&p.code===code&&p.closed&&p.quantity===0)));
+    tab.hidden=allClosed;
+    if(allClosed&&tab.getAttribute('aria-pressed')==='true')selectTodayCategory(document.querySelector('[data-category="broad"]'));
+    for(const p of matching.filter(p=>!p.closed)){
       const group=records.filter(r=>r.code===p.code&&r.channel===p.channel);
       const row=data.latest[p.code],nav=row?.[1]??p.nav??p.price,day=row?.[0]??p.navDate;
       let lots=fifo(group,p),approx=false;
@@ -117,47 +121,23 @@
         }
       }
       const calc=estimate(p,lots,nav,confirm);
-      const market=p.quantity!=null&&nav>0?cents(p.quantity*nav):p.value;
-      const pnl=market!=null&&p.cost!=null?cents(market-p.cost):null;
-      const node=el(exit?'article':'details','');node.className=exit?'card':'monitor-personal';
-      node.append(el(exit?'h2':'summary',(p.name||p.code)+' · '+p.channel));
-      node.append(el('p',p.code+' · 市值 '+money(market)+' 元 · 剩余本金 '+money(p.cost)+' 元 · 份额 '+(p.quantity??'待核实')+(p.wasEstimated?'（估算）':'')));
-      node.append(el('p','盈亏 '+money(pnl)+' 元 · '+pct(p.cost>0&&pnl!=null?100*pnl/p.cost:null)+' · 账本业务日 '+p.date+' · 净值日 '+(day||'待核实')));
-      const buys=group.filter(r=>r.type==='trade'&&['buy','switchIn'].includes(r.side));
-      node.append(el('p','已记录累计投入 '+(buys.length&&buys.every(t=>t.amount!=null)?money(buys.reduce((a,t)=>a+t.amount,0))+' 元':'待核实')+' · 单一行业集中持有可能放大本金亏损。'));
-      if(lots?.length)node.append(el('p',(approx?'按账本与公开净值估计：':'')+lots.map(l=>l.q.toFixed(2)+'份 · 已持有'+days(l.date,today)+'天 · 满免赎期 '+tradeDay(l.date,feeDays[p.code]||7)).join('；')));
-      else node.append(el('p','批次确认日或剩余份额未核齐，持有天数、免赎日及费用待确认。'));
-      if(!calc&&lots?.length)node.append(el('p','该持仓赎回费待核实'));
-      if(calc)node.append(el('p','按预计确认日 '+confirm+' 估算赎回费 '+money(calc.fee)+' 元 · 净到账 '+money(calc.net)+' 元'));
-      if(exit){
-        if(calc){
-          node.append(el('p','回本净值 '+calc.even.toFixed(4)+' · 盈利1元净值 '+calc.target.toFixed(4)+' · 尚需上涨 '+pct(100*Math.max(0,calc.target/nav-1))));
-          node.append(el('strong',timely(day)&&row?.[4]==='开放赎回'&&!data.errors[p.code]&&data.access?.[p.code]?.day===today&&data.access[p.code].terms[0].includes('赎回状态 开放赎回')?(approx||p.wasEstimated?'估算 · ':'')+calc.label+'（以渠道预览为准）':'参考情景 · 净值、可赎份额或确认条件待核实'));
-        }else node.append(el('p','盈利退出净到账门槛 '+money(p.cost==null?null:p.cost+1)+' 元 · 等待完整凭证及渠道费用预览'));
-        box.append(node);
-      }else target.append(node);
+      const node=el('article','');node.className='card exit-card';
+      node.append(el('h2',(p.name||p.code)+' · '+p.channel));
+      node.append(el('p','剩余本金 '+money(p.cost)+' 元 · 预计扣费后盈亏 '+money(calc?.pnl)+' 元'));
+      const gap=calc?Math.max(0,cents(1-calc.pnl)):null;
+      node.append(el('p','距离盈利1元退出还差 '+money(gap)+' 元'));
+      const verified=timely(day)&&row?.[4]==='开放赎回'&&!data.errors[p.code]&&data.access?.[p.code]?.day===today&&data.access[p.code].terms[0].includes('赎回状态 开放赎回');
+      node.append(el('strong',calc&&verified?(approx||p.wasEstimated?'估算 · ':'')+calc.label:'待核实 · 核对批次、净值及赎回费用'));
+      const extra=el('details','');extra.append(el('summary','查看退出测算'));
+      extra.append(el('p',p.code+' · 份额 '+(p.quantity??'待核实')+' · 参考净值 '+(nav??'待核实')+'（'+(day||'日期待核实')+'）'));
+      if(lots?.length)extra.append(el('p',(approx?'估算批次：':'')+lots.map(l=>l.q.toFixed(2)+'份 · 已持有'+days(l.date,today)+'天 · 满免赎期 '+tradeDay(l.date,feeDays[p.code]||7)).join('；')));
+      if(calc)extra.append(el('p','按 '+confirm+' 确认估算 · 费用 '+money(calc.fee)+' 元 · 净到账 '+money(calc.net)+' 元 · 回本净值 '+calc.even.toFixed(4)+' · 盈利1元净值 '+calc.target.toFixed(4)));
+      extra.append(el('p','预计净到账门槛 '+money(p.cost==null?null:p.cost+1)+' 元，最终以渠道预览及成交确认为准。'));
+      node.append(extra);box.append(node);
     }
-    if(!box.children.length)box.append(el('p','本机账本中没有匹配的未清仓持仓。'));
-    for(const target of document.querySelectorAll('[data-product]')){
-      const c=target.dataset.product,row=data.latest[c],s=data.states[c==='007818'?'515880':c];
-      const held=active.some(p=>(mapped[p.code]||p.code)===c);
-      let text=held?'账本有持仓':'账本未记录持仓';
-      const offer=data.access?.[c],checked=offer?.day===today&&!data.errors['terms_'+c],available=checked&&offer.terms[0].includes('申购状态 开放申购');
-      const observe=c==='023639';
-      const applied=s?.event&&records.some(r=>r.type==='trade'&&r.code===c&&r.side==='buy'&&r.date>s.event[0]);
-      const possible=s?.event&&next(tradeDay(s.event[0],1));
-      if(observe)text+=' · 仅观察';
-      else if(!row||!timely(row[0])||data.errors[c]||c==='007818'&&data.errors['515880']||s&&!timely(s.day))text+=' · 数据待更新，执行待核实';
-      else if(s&&!s.held&&held)text+=' · 理论空仓，核对剩余仓位与赎回条件，不等待盈利';
-      else if(!available||row[3]!=='开放申购')text+=' · '+(checked?offer.terms[0].split('赎回状态')[0]:'当日申购状态待核实')+'，核对个人额度';
-      else if(s?.held&&held)text+=' · 连续持有不重复申购';
-      else if(s?.held&&!held)text+=applied?' · 本轮已有买入记录，不重复申购':' · 本轮首次申购10元，先核对在途订单与渠道开放状态';
-      if(s&&!observe)text+=' · 公布后下一可申请开放日按未知净值确认'+(possible?'，日历最早 '+possible:'，开放日待核实');
-      if(!observe&&(missing||used+10>limit))text+=' · 剩余预算不足或成本待核实';
-      const n=el('p',text+' · 渠道确认后手工操作');n.className='monitor-personal';target.append(n);
-    }
+    if(!box.children.length&&!allClosed)box.append(el('p','本机账本暂无可核算的退出池持仓，清仓状态待确认。'));
   }
-  window.renderPersonalMonitor=(...args)=>{try{render(...args);}catch(e){const b=document.querySelector('#exitPositions');if(b)b.textContent='本机账本暂不可用，请在我的持仓核对。';}};
+  window.renderPersonalMonitor=(...args)=>{try{render(...args);}catch(e){const tab=document.querySelector('[data-category="exit"]');if(tab)tab.hidden=false;const b=document.querySelector('#exitPositions');if(b)b.textContent='本机账本暂不可用，请在我的持仓核对。';}};
   window.addEventListener('storage',()=>window.renderPersonalMonitor());
   document.addEventListener('DOMContentLoaded',()=>window.renderPersonalMonitor());
 })();
