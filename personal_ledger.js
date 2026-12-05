@@ -13,7 +13,7 @@
     note: ['tradeId','reason','evaluation','lesson','next'],
     settings: ['budget','assets','ratio']
   };
-  const numeric = new Set(['refund','cost','dailyPnl','cumulativePnl','displayedShares','reportedReturn','postExitReturn','days','subscribed','redeemed','fees','dividends','fundReturn','benchmarkReturn','amount','quantity','price','value','flow','fee','budget','reportedPnl','assets','ratio']);
+  const numeric = new Set(['redemptionRate','refund','cost','dailyPnl','cumulativePnl','displayedShares','reportedReturn','postExitReturn','days','subscribed','redeemed','fees','dividends','fundReturn','benchmarkReturn','amount','quantity','price','value','flow','fee','budget','reportedPnl','assets','ratio']);
   const required = {
     nav:['code','price'],channelPnl:['channel','reportedPnl','source'],
     cycle:['channel','code','startDate'],holding:['channel','code'], trade:['channel','code','side'], equity:['value'],
@@ -175,7 +175,9 @@
       if(!Array.isArray(rows))throw Error('待核对资料格式无效');
       for(const row of rows){
         if(!row||typeof row.source!=='string'||!row.source.trim()||Object.values(row).some(v=>v!==null&&!['number','string','boolean'].includes(typeof v)))throw Error('待核对资料缺少来源或格式无效');
-        const id=JSON.stringify(Object.entries(row).sort(([a],[b])=>a.localeCompare(b)));
+        const settled=row.id&&ids.get(row.id);
+        if(settled?.type==='trade'&&settled.side==='sell'&&settled.amount!=null&&settled.code===row.code&&settled.channel===row.channel)continue;
+        const id=row.id||JSON.stringify(Object.entries(row).sort(([a],[b])=>a.localeCompare(b)));
         evidence.set(id,row);
       }
     }
@@ -567,7 +569,8 @@
       timelines.push({timeline,state:null,key:product(original[0])});
     }
     const result={live:[],combined:[],closed:[]},offsets=new Map();
-    for(const day of [...dates].sort()){
+    const calendar=[...dates].sort();
+    for(const [dayIndex,day] of calendar.entries()){
       let live=0,liveCount=0,liveMissing=0,liveEstimate=false,closed=0,closedCount=0,closedMissing=false;
       let changedLive=false,changedClosed=false,mixedDates=false;
       const channels=new Map(),liveGaps=[],closedGaps=[],combinedGaps=[];
@@ -609,9 +612,19 @@
           estimated ||= !!c.estimate;
         }
       }
-      if(changedLive)result.live.push({date:day,value:liveCount?cashRound(live):null,partial:!!liveMissing,scope:liveGaps.join('|'),estimate:liveEstimate,mixedDates});
+      const flat=timelines.some(f=>f.state)&&timelines.every(f=>!f.state||!f.state.active);
+      if(flat)result.live.push({date:day,value:0,partial:false,scope:''});
+      else if(changedLive)result.live.push({date:day,value:liveCount?cashRound(live):null,partial:!!liveMissing,scope:liveGaps.join('|'),estimate:liveEstimate,mixedDates});
       if(changedClosed&&(closedCount||closedMissing))result.closed.push({date:day,value:closedCount?cashRound(closed):null,partial:closedMissing,scope:closedGaps.join('|')});
       if(count||missing)result.combined.push({date:day,value:count?cashRound(combined):null,partial:missing,scope:combinedGaps.join('|'),estimate:estimated,mixedDates});
+      if(flat&&calendar[dayIndex+1]){
+        // Carry only the interval after an evidenced closure, up to the next ledger event.
+        for(let t=Date.parse(day)+86400000;t<Date.parse(calendar[dayIndex+1]);t+=86400000){
+          const date=new Date(t).toISOString().slice(0,10);
+          result.live.push({date,value:0,partial:false,scope:''});
+          if(count&&!missing)result.combined.push({date,value:cashRound(combined),partial:false,scope:''});
+        }
+      }
     }
     return result;
   }

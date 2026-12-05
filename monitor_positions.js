@@ -57,7 +57,7 @@
   if(typeof module!=='undefined')module.exports={estimate,fifo,rate};
   if(typeof document==='undefined')return;
   const el=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n;};
-  function render(records,positions){
+  function render(records,positions,pending=[]){
     const box=document.querySelector('#exitPositions'),config=document.querySelector('#monitor-public');
     if(!box||!config)return;
     const data=JSON.parse(config.textContent);
@@ -69,7 +69,9 @@
     const timely=d=>open(expected)===true&&d>=expected&&d<=today;
     if(!records){
       const raw=localStorage.getItem('xingxun_personal_v1');
-      records=raw?JSON.parse(raw).records:[];
+      const ledger=raw?JSON.parse(raw):{};
+      records=ledger.records||[];
+      pending=(ledger.unpostedObservations||[]).filter(r=>r.side==='sell'&&r.status?.startsWith('在途赎回'));
       const saved=JSON.parse(localStorage.getItem('xingxun_personal_v1_unit_nav')||'{}');
       const quotes=c=>{
         const map=new Map([...(data.exitNav?.[c]||[]),...(saved[c]||[])]);
@@ -171,6 +173,11 @@
       if(!calc&&(!tiers.length||lots&&confirm&&!applicable))issues.push('缺匹配的公开赎回费率');
       const node=el('article','');node.className='card exit-card';
       node.append(el('h2',(p.name||'基金')+' · '+p.code+' · '+p.channel));
+      if(pending.some(r=>r.channel===p.channel&&r.code===p.code)){
+        node.append(el('strong','在途赎回 · 等待到账确认'));
+        box.append(node);
+        continue;
+      }
       node.append(el('p','剩余本金 '+money(p.cost)+' 元'));
       const metrics=el('dl','');metrics.className='strategy-stats';
       function metric(label,value){

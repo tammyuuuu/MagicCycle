@@ -397,7 +397,8 @@
     }
     retainMarket(records);
     const runs=L.accountHistories(records),h=runs.at(-1)??{},tracked=L.tracking(records,quotes),positions=tracked.positions;
-    window.renderPersonalMonitor?.(records,positions);
+    const pending=(ledger.unpostedObservations||[]).filter(r=>r.side==='sell'&&r.status?.startsWith('在途赎回'));
+    window.renderPersonalMonitor?.(records,positions,pending);
     fillProfits=tracked.fills;
     const curves=L.profitCurves(records,quotes),latestTotal=curves.combined.at(-1);
     const active=positions.filter(p=>!p.closed),known=active.every(p=>p.value!=null),sum=active.reduce((a,p)=>a+(p.value??0),0);
@@ -407,6 +408,11 @@
     $('ledgerMetrics').innerHTML=[['持仓总市值（元）',market],['累计盈亏',gain(total)],['持有收益',gain(floating)],['区间收益率',gain(h.rate,pct)],['年化收益率',gain(h.annualized,pct)],['最大回撤',gain(h.drawdown==null?null:-h.drawdown,pct)]].map(([k,v])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join('');
     const row=(a,b)=>'<div class="ledger-line"><span>'+a+'</span><span>'+b+'</span></div>';
     $('holdingsScope').textContent=[coverage==='partial'?'部分账本':'',latestTotal?'数据截至 '+latestTotal.date:'',h.curve?'收益率区间 '+h.curve[0].date+' 至 '+h.curve.at(-1).date:''].filter(Boolean).join(' · ');
+    for(const r of pending){
+      const line=document.createElement('div');
+      line.textContent=(r.name||r.code)+' · '+r.channel+' · 在途赎回'+(Number.isFinite(r.quantity)?' '+r.quantity+' 份':'')+'，等待到账确认';
+      $('holdingsScope').append(line);
+    }
     const groups=new Map();for(const p of active){const k=p.category||window.PRODUCT_ASSETS?.assets?.[window.PRODUCT_ASSETS?.products?.[p.code]?.asset]?.name||'未分类';groups.set(k,(groups.get(k)||0)+(p.value??0));}
     $('ledgerAllocation').innerHTML=known&&sum>0?[...groups].map(([k,v])=>row(esc(k),money(v)+' · '+pct(v/sum))).join(''):'持仓市值不足';
     listData={records,active,coverage,closures:tracked.closures};
