@@ -98,30 +98,52 @@
       }
     },
     "588000": {
-      "version": "star50_event7_v3",
+      "version": "star50_daily_v4",
       "backtests": {
-        "5": {
-          "start": "2020-12-08",
+        "1": {
+          "start": "2025-11-27",
           "end": "2026-11-27",
-          "annual_pct": 15.639482517892667,
+          "annual_pct": 13.366196661836627,
           "annual_method": "CAGR",
-          "max_drawdown_pct": 32.95,
-          "total_pct": 138.04,
-          "orders": 57,
-          "fees_yuan": 782.55,
+          "max_drawdown_pct": 32.21,
+          "total_pct": 13.36,
+          "orders": 16,
+          "fees_yuan": 192.26,
+          "note": "10万元固定本金，次日开盘、100份整数、单边滑点0.1%、佣金万一最低5元。"
+        },
+        "3": {
+          "start": "2023-11-27",
+          "end": "2026-11-27",
+          "annual_pct": 23.33056129605884,
+          "annual_method": "CAGR",
+          "max_drawdown_pct": 32.22,
+          "total_pct": 87.62,
+          "orders": 34,
+          "fees_yuan": 541.42,
+          "note": "10万元固定本金，次日开盘、100份整数、单边滑点0.1%、佣金万一最低5元。"
+        },
+        "5": {
+          "start": "2021-11-29",
+          "end": "2026-11-27",
+          "annual_pct": 12.218559571563858,
+          "annual_method": "CAGR",
+          "max_drawdown_pct": 32.22,
+          "total_pct": 77.83,
+          "orders": 54,
+          "fees_yuan": 710.12,
           "note": "10万元固定本金，次日开盘、100份整数、单边滑点0.1%、佣金万一最低5元。"
         }
       },
       "comparison": {
-        "star50_buffer_v2": {
-          "start": "2020-12-08",
+        "star50_event7_v3": {
+          "start": "2021-11-29",
           "end": "2026-11-27",
-          "annual_pct": 12.241518406634366,
+          "annual_pct": 17.317857502989753,
           "annual_method": "CAGR",
-          "max_drawdown_pct": 32.22,
-          "total_pct": 99.22,
-          "orders": 62,
-          "fees_yuan": 877.44,
+          "max_drawdown_pct": 32.95,
+          "total_pct": 122.02,
+          "orders": 47,
+          "fees_yuan": 633.22,
           "note": "10万元固定本金，次日开盘、100份整数、单边滑点0.1%、佣金万一最低5元。"
         }
       }

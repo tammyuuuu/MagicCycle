@@ -5,14 +5,24 @@ import pandas as pd
 from broad_signal_rules import price_band_positions
 from research_sector_partial_exit import backtest_partial
 
-ID = 'trend16_buffer2_event7'
-VERSION = 'star50_event7_v3'
-OLD_ID = 'trend16_buffer2'
-OLD_VERSION = 'star50_buffer_v2'
-ENABLED = '2026-11-29'
+ID = 'trend16_buffer2_daily'
+VERSION = 'star50_daily_v4'
+OLD_VERSION = 'star50_event7_v3'
+ENABLED = '2026-12-08'
 
 
 def frame(data):
+    close = data.close
+    ma = close.rolling(16).mean()
+    buy = close.gt(ma * 1.02)
+    weak = close.le(ma * .98)
+    # NaN represents no instruction, independent of any previous position.
+    position = pd.Series(np.select([buy, weak], [1., 0.], default=np.nan), index=data.index)
+    return pd.DataFrame(dict(ready=ma.notna(), average=ma, percentile=np.nan,
+                             entry_allowed=buy, weak=weak, position=position))
+
+
+def legacy_frame(data):
     c = data.close
     ma = c.rolling(16).mean()
     raw = price_band_positions(c, 16, .02)
@@ -30,14 +40,15 @@ def frame(data):
                              position=target.ffill().fillna(0.)),index=c.index)
 
 
-def replay(data, start, version=VERSION, signals=None):
-    f = frame(data) if signals is None else signals
+def replay(data, start, version=VERSION):
     if version not in (VERSION, OLD_VERSION):
         raise ValueError('未知科创50版本')
     a = max(16, int(data.index.searchsorted(pd.Timestamp(start))))
     if a >= len(data):
         return None
-    target, entry = (f.position, f.entry_allowed) if version == VERSION else (f.raw, f.raw.eq(1))
+    f = legacy_frame(data) if version == OLD_VERSION else frame(data)
+    # The execution engine skips both sides on watch days (target 1, entry disabled).
+    target, entry = f.position.fillna(1.), f.entry_allowed
     stats, curve, orders = backtest_partial(data,target,a,len(data),entry_allowed=entry,limit_pct=.20)
     days = (curve.index[-1]-curve.index[0]).days
     annual = float(100*((curve.equity.iloc[-1]/100000)**(365.25/days)-1)) if days else None
@@ -50,34 +61,22 @@ def replay(data, start, version=VERSION, signals=None):
 def analyze(data,item,metrics,details):
     f = frame(data)
     r = f.iloc[-1]
-    day = int(r.next_day)
     warning = details.get('data_warning')
     if warning or not r.ready:
         status, reason = 'watch', '行情更新受限，待最新收盘确认。' if warning else '不足16个交易日，先观察。'
-    elif day:
-        status = 'buy'
-        reason = f'下一交易日为观察期第{day}/7天，可买入；已有持仓继续持有。'
+    elif r.entry_allowed:
+        status, reason = 'buy', '收盘高于MA16的102%，买入。'
     elif r.weak:
-        status, reason = 'exit', '观察期已满，当前收盘不高于MA16的98%，下一交易日退出。'
+        status, reason = 'exit', '收盘低于或等于MA16的98%，退出。'
     else:
-        status, reason = 'watch', '观察期外，当前未触发退出，已有策略仓位继续持有。' if r.position else '等待原策略产生新的买入事件。'
-    basis = [('入场', '原策略从空仓转为买入，下一交易日起连续7日可买入。'),
-             ('退出', '第7日收盘恢复判断，仅当最新收盘不高于MA16的98%时退出。'),
-             ('当前状态', reason)]
-    event_dates = f.index[f.event]
-    tracking = {}
-    if not warning and data.index[-1] >= pd.Timestamp(ENABLED):
-        for version in (VERSION,OLD_VERSION):
-            result = replay(data,ENABLED,version,f)
-            if result:
-                tracking[version] = result[0]
+        status, reason = 'watch', '收盘高于MA16的98%且不高于102%，观察。'
+    basis = [('每日独立判断', '收盘高于MA16的102%买入，低于或等于98%退出，其余观察。'),
+             ('今日判断', reason)]
     details.update(strategy_mode='broad_individual',strategy_id=ID,strategy_version=VERSION,
-                   activated_on=ENABLED,previous_version=OLD_VERSION,post_activation=tracking,
-                   last_event_date=str(event_dates[-1].date()) if len(event_dates) else None,
-                   new_buy_event=bool(r.event),next_window_day=day,
-                   legacy_target=float(r.raw),target_exposure=None if warning or not r.ready else float(r.position),
+                   activated_on=ENABLED,previous_version=OLD_VERSION,
+                   target_exposure={'buy':1., 'exit':0.}.get(status),
                    insufficient_history=not bool(r.ready),legacy=None,enabled_decisions=['buy','watch','exit'],
-                   parameters={'ma_window':16,'price_buffer':.02,'window_sessions':7},
+                   parameters={'ma_window':16,'price_buffer':.02},
                    new_money_fraction=.5 if status=='buy' else 0.,strategy_options={},valuation_options={})
     metrics.update(ma16=float(r.average) if r.ready else None,valuation_percentile=None)
     return dict(symbol=item['code'],name=item['name'],asset_type='broad_etf',subtype=item.get('index'),

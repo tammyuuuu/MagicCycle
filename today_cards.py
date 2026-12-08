@@ -4,7 +4,7 @@ import re
 from monitor_universe import ASSETS, RELEASE, read
 import json
 
-RULES={'510500':'五年估值与趋势确认','588000':'缓冲带与七日入场窗口','513100':'长期动量与过热控制','588170':'均线减仓与收复买回','515880':'MA16 ±2% 缓冲带','004433':'MA16 ±2% 缓冲带'}
+RULES={'510500':'五年估值与趋势确认','588000':'MA16 ±2% · 每日独立判断','513100':'长期动量与过热控制','588170':'均线减仓与收复买回','515880':'MA16 ±2% 缓冲带','004433':'MA16 ±2% 缓冲带'}
 SHORT={'006087':'华泰柏瑞中证500联接C','011609':'易方达科创50联接C','012870':'易方达纳斯达克100联接C','024418':'华夏半导体材料设备联接C','007818':'国泰通信设备联接C','004433':'南方有色金属联接C','023639':'国泰电网设备联接C'}
 LABEL={'add':'加仓','buy':'买入','watch':'观察','reduce':'减仓','exit':'退出'}
 
@@ -26,6 +26,7 @@ def quote_col(heading,code,name,quote,fee,free=None):
 def signal_text(code,s,state):
     d=s.get('details',{});status=s['status']
     if d.get('insufficient_history') or d.get('data_warning'):return '判断资料不足，暂时观察。'
+    if code=='588000':return s['reason']
     if status=='watch':
         target=d.get('target_exposure')
         if state:target=int(state['held'])
@@ -33,7 +34,6 @@ def signal_text(code,s,state):
         if target==.5:return '保持减半后的理论仓位。'
         if target==0:return '策略当前空仓，等待进入条件。'
         return '暂未出现新的交易机会。'
-    if code=='588000' and status=='buy':return '当前处于入场窗口，已有理论仓位继续持有。'
     if code=='513100' and status=='buy':return '新资金符合买入条件，已有仓位继续持有。'
     return {'buy':'进入条件成立，可以考虑买入。','add':'过热已经缓解，符合恢复仓位条件。','reduce':'减仓条件成立，考虑减少仓位。','exit':'退出条件成立，策略保持空仓。'}.get(status,s.get('reason',''))
 
@@ -86,17 +86,17 @@ def basis(code,s,state,asset,source):
             for label,key in [('历史年化收益率','annual'),('最大回撤','drawdown')]:
                 val=r.get(key);value=f'{val:.2f}%' if val is not None else '暂无'
                 html+=f'<div><dt>{label}</dt><dd>{value}</dd></div>'
-            html+='</dl></div>'
+            if code=='588000' and r:
+                html+=f"<div><dt>成交次数（买／卖）</dt><dd>{r['buys']}／{r['sells']}</dd></div>"
+            html+='</dl></div>' 
         key=d.get('strategy_id') or ('us_equity' if code=='513100' else s.get('asset_type'))
         allowed=d.get('enabled_decisions') or ['buy','watch','exit']
         html+='<h3>买卖条件</h3><dl class="etf-rules">'
         for action,label,_,meaning in STATE_CATALOG.get(key,[]):
             if action in allowed:
-                if action=='watch' and code in ('510500','588000'):meaning='未触发交易时维持原策略状态。'
+                if action=='watch' and code=='510500':meaning='未触发交易时维持原策略状态。'
                 if code=='510500' and action=='buy':meaning='五年PE分位＜60%且收盘高于MA120，或五年PB分位＜10%。退出优先。'
                 if code=='510500' and action=='exit':meaning='五年PE分位≥30%且收盘不高于MA120。'
-                if code=='588000' and action=='buy':meaning='收盘突破MA16上沿（102%）使原策略转为持有，随后7个交易日可买。'
-                if code=='588000' and action=='watch':meaning='窗口外未触发退出时保持原仓位。'
                 html+='<dt>'+escape(label)+'</dt><dd>'+escape(meaning)+'</dd>'
         html+='</dl>'
     fields={'510500':[('收盘','price',''),('MA120','ma120',''),('PE分位','valuation_percentile','%'),('PB分位','pb_percentile','%')],
@@ -106,7 +106,6 @@ def basis(code,s,state,asset,source):
     values=[(name,m.get(k),unit) for name,k,unit in fields.get(code,[])]
     if state:values=[('含分红净值指数' if code=='004433' else '收盘',state['value'],''),('MA16',state['ma'],'')]
     if code=='588170' and s['status']!='error':values.extend((k,v,'') for k,v in reclaim_levels(s))
-    if code=='588000':values.append(('下一交易日窗口序号',d.get('next_window_day'),''))
     if state and not observe:values.append(('理论仓位','持有' if state['held'] else '空仓',''))
     if code=='588170':values.append(('理论仓位',{'1.0':'全仓','0.5':'半仓','0.0':'空仓'}.get(str(d.get('target_exposure'))),''))
     html+='<h3>当前判断数据</h3><dl class="etf-values">'
@@ -118,7 +117,7 @@ def basis(code,s,state,asset,source):
     notes=[source,s.get('date') or '日期待核实']
     if code=='510500':notes.append('估值取自已披露的滞后月度 PE、PB')
     if not observe:notes.append('历史模拟，每笔10元。年化按峰值本金计，含空仓期；回撤按峰值本金加逐日盈亏计。')
-    if code=='588000':notes.append('2026年11月29日启用，此前为历史回放。')
+    if code=='588000':notes.append('star50_daily_v4 · 2026年12月8日启用，此前为历史回放。')
     if code in ('515880','004433'):notes.append('历史筛选结果，尚待前瞻验证。')
     if observe:notes.append('仅观察，未启用交易策略。')
     return html+'<small>'+escape(' · '.join(notes))+'</small></details>'

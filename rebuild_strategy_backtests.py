@@ -34,14 +34,15 @@ def main():
    for filename in ('verified_daily.csv','schedule.csv'):
     source=GOLD_ROOT/filename
     hashes[str(source.relative_to(ROOT))]=hashlib.sha256(source.read_bytes()).hexdigest()
-  elif code=='588000' and item['broad_strategy']=='trend16_buffer2_event7':
+  elif code=='588000' and item['broad_strategy']=='trend16_buffer2_daily':
    from star50_event_strategy import VERSION, OLD_VERSION, replay
    path=ROOT/'reference_price_inputs/star50_event7_20261127.csv'
    prices=pd.read_csv(path,index_col='date',parse_dates=True)
    hashes[str(path.relative_to(ROOT))]=hashlib.sha256(path.read_bytes()).hexdigest()
    version=VERSION
-   tests['5'],curve,trades=replay(prices,prices.index[0])
-   old_summary=replay(prices,prices.index[0],OLD_VERSION)[0]
+   for years in (1,3,5):
+    tests[str(years)],curve,trades=replay(prices,prices.index[-1]-pd.DateOffset(years=years))
+   old_summary=replay(prices,prices.index[-1]-pd.DateOffset(years=5),OLD_VERSION)[0]
    curve.to_csv(OUT/'588000_5_daily.csv');pd.DataFrame(trades).to_csv(OUT/'588000_5_trades.csv',index=False)
   elif code=='588170':
    from industry_strategy import replay, STRATEGY_VERSION as legacy_sector
@@ -80,7 +81,7 @@ def main():
    tests['default']=pack(curve,version,len(trades));curve.to_csv(OUT/f'{code}_daily.csv');pd.DataFrame(trades).to_csv(OUT/f'{code}_trades.csv',index=False)
   assets[code]=dict(version=version,backtests=tests)
   if code=='588170':assets[code]['comparison']={other_sector:sector_comparison}
-  if code=='588000' and item['broad_strategy']=='trend16_buffer2_event7':
+  if code=='588000' and item['broad_strategy']=='trend16_buffer2_daily':
    assets[code]['comparison']={OLD_VERSION:old_summary}
   bt=tests.get('5') or tests.get('default');report.append(dict(code=code,version=version,**bt))
  # Bond is a separate reinvested NAV buy-and-hold model, not an ETF timing strategy.

@@ -14,7 +14,7 @@ def individual_frame(data, history, strategy_id, years=5, pb_history=None):
         from csi500_pe_pb_strategy import frame
         from valuation_data import load_pb_cache
         return frame(data, history, pb_history if pb_history is not None else load_pb_cache(data.index[-1]))
-    if strategy_id == 'trend16_buffer2_event7':
+    if strategy_id == 'trend16_buffer2_daily':
         from star50_event_strategy import frame
         return frame(data)
     close = data.close
@@ -103,9 +103,9 @@ def snapshot(data, history, strategy_id, years):
 
 def analyze(data, item, metrics, details):
     strategy_id = item['broad_strategy']
-    if strategy_id == 'trend16_buffer2_event7':
-        from star50_event_strategy import analyze as analyze_window
-        return analyze_window(data,item,metrics,details)
+    if strategy_id == 'trend16_buffer2_daily':
+        from star50_event_strategy import analyze as analyze_daily
+        return analyze_daily(data,item,metrics,details)
     if strategy_id == 'pe_or_pb5_pe_exit':
         from csi500_pe_pb_strategy import analyze as analyze_combo
         return analyze_combo(data, item, metrics, details)

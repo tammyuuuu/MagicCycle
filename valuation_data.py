@@ -115,7 +115,7 @@ def get_valuation(item, as_of, force=False):
 def attach_valuation(item, as_of):
     if item.get('asset_type', 'broad_etf') != 'broad_etf' or item.get('strategy_mode') == 'us_monthly_trend':
         return item
-    if item.get('broad_strategy') in ('trend20','trend16_buffer2','trend16_buffer2_event7'):
+    if item.get('broad_strategy') in ('trend20','trend16_buffer2','trend16_buffer2_daily'):
         return item
     result = {**item, 'valuation': get_valuation(item, as_of)}
     if item.get('strategy_mode') == 'broad_individual' and not item.get('valuation_history'):
