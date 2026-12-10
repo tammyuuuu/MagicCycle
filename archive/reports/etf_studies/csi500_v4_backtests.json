@@ -1,0 +1,75 @@
+{
+  "formal_summary": {
+    "version": "csi500_pe_or_pb5_pe_exit_v4",
+    "backtests": {
+      "5": {
+        "start": "2014-03-31",
+        "end": "2026-10-30",
+        "annual_pct": 12.209329116607105,
+        "annual_method": "CAGR",
+        "max_drawdown_pct": 56.094470163923106,
+        "total_pct": 326.1108494347008,
+        "orders": 60,
+        "note": "近5年估值参考。10万元固定本金；次日开盘，单边0.1%滑点、佣金万一最低5元，空仓现金收益0。历史条件模拟。"
+      }
+    }
+  },
+  "monitor_backtests": [
+    {
+      "asset": "中证500",
+      "source": "ETF",
+      "rule": "csi500_pe_or_pb5_pe_exit_v4",
+      "window": "1",
+      "start": "2025-12-01",
+      "end": "2026-12-01",
+      "days": 243,
+      "capital": 10.0,
+      "annual": 7.9056194,
+      "pnl": 0.79,
+      "drawdown": -13.2678731,
+      "utilization": 0.168016,
+      "buys": 1,
+      "sells": 1,
+      "fees": 0.0,
+      "blocked": 0
+    },
+    {
+      "asset": "中证500",
+      "source": "ETF",
+      "rule": "csi500_pe_or_pb5_pe_exit_v4",
+      "window": "3",
+      "start": "2023-12-01",
+      "end": "2026-12-01",
+      "days": 726,
+      "capital": 10.0,
+      "annual": 15.6010547,
+      "pnl": 5.45,
+      "drawdown": -15.0190455,
+      "utilization": 0.3549315,
+      "buys": 5,
+      "sells": 5,
+      "fees": 0.16,
+      "blocked": 0
+    },
+    {
+      "asset": "中证500",
+      "source": "ETF",
+      "rule": "csi500_pe_or_pb5_pe_exit_v4",
+      "window": "5",
+      "start": "2021-12-01",
+      "end": "2026-12-01",
+      "days": 1212,
+      "capital": 20.0,
+      "annual": 5.3475817,
+      "pnl": 5.95,
+      "drawdown": -8.7240787,
+      "utilization": 0.3376855,
+      "buys": 11,
+      "sells": 11,
+      "fees": 0.76,
+      "blocked": 0
+    }
+  ],
+  "source": "MagicCycle b21ddba, 2026-12-10",
+  "research": "research_csi500_pe_pb_combinations/REPORT.md"
+}

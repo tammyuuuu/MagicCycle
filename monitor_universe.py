@@ -150,7 +150,7 @@ def research_details():
                 body.append(table(line.strip('|').split('|'),[r.strip('|').split('|') for r in rows[1:]]))
             elif line.strip():body.append('<p>'+escape(line.strip('# '))+'</p>')
         parts.append('<details><summary>'+title+'</summary>'+''.join(body)+'</details>')
-    return '<section class="card"><h2>正式监测 · 研究复核</h2><p>Test 2026-12-02.2 · 2026-12-02 导入 · 行情截至12月1日。历史模拟，新增策略等待前瞻验证。科创50新版于2026年12月8日启用，补充复核及相关性沿用原研究。<a href="https://tammyuuuu.github.io/MagicCycle/monitor_snapshot.json">查看前瞻信号记录（journal）</a></p><p>每笔10元，预算2000元。投入年化以净现金占用峰值为本金，含空仓时间；预算收益按盈亏÷2000。短样本期限留空。</p>'+''.join(parts)+'</section>'
+    return '<section class="card"><h2>正式监测 · 研究复核</h2><p>原 Test 2026-12-02.2 研究行情截至12月1日；中证500趋势策略回测截至12月9日。历史模拟，新增策略等待前瞻验证。科创50新版于2026年12月8日启用，补充复核及相关性沿用原研究。<a href="https://tammyuuuu.github.io/MagicCycle/monitor_snapshot.json">查看前瞻信号记录（journal）</a></p><p>中证500趋势策略采用12月9日锁定回测，每轮一次买入，单次以2000元预算为上限。其余策略每笔10元，预算2000元。投入年化以净现金占用峰值为本金，含空仓时间；预算收益按盈亏÷2000。短样本期限留空。</p>'+''.join(parts)+'</section>'
 
 def product_info(a,data):
     c=a['otc'];row=data['latest'].get(c)

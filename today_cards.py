@@ -4,7 +4,7 @@ import re
 from monitor_universe import ASSETS, RELEASE, read
 import json
 
-RULES={'510500':'五年估值与趋势确认','588000':'MA16 ±2% · 每日独立判断','513100':'长期动量与过热控制','588170':'均线减仓与收复买回','515880':'MA16 ±2% 缓冲带','004433':'MA16 ±2% 缓冲带'}
+RULES={'588000':'MA16 ±2% · 每日独立判断','513100':'长期动量与过热控制','588170':'均线减仓与收复买回','515880':'MA16 ±2% 缓冲带','004433':'MA16 ±2% 缓冲带'}
 SHORT={'006087':'华泰柏瑞中证500联接C','011609':'易方达科创50联接C','012870':'易方达纳斯达克100联接C','024418':'华夏半导体材料设备联接C','007818':'国泰通信设备联接C','004433':'南方有色金属联接C','023639':'国泰电网设备联接C'}
 LABEL={'add':'加仓','buy':'买入','watch':'观察','reduce':'减仓','exit':'退出'}
 
@@ -26,7 +26,7 @@ def quote_col(heading,code,name,quote,fee,free=None):
 def signal_text(code,s,state):
     d=s.get('details',{});status=s['status']
     if d.get('insufficient_history') or d.get('data_warning'):return '判断资料不足，暂时观察。'
-    if code=='588000':return s['reason']
+    if code in ('510500','588000'):return s.get('reason','策略数据待更新。')
     if status=='watch':
         target=d.get('target_exposure')
         if state:target=int(state['held'])
@@ -94,12 +94,11 @@ def basis(code,s,state,asset,source):
         html+='<h3>买卖条件</h3><dl class="etf-rules">'
         for action,label,_,meaning in STATE_CATALOG.get(key,[]):
             if action in allowed:
-                if action=='watch' and code=='510500':meaning='未触发交易时维持原策略状态。'
-                if code=='510500' and action=='buy':meaning='五年PE分位＜60%且收盘高于MA120，或五年PB分位＜10%。退出优先。'
-                if code=='510500' and action=='exit':meaning='五年PE分位≥30%且收盘不高于MA120。'
                 html+='<dt>'+escape(label)+'</dt><dd>'+escape(meaning)+'</dd>'
         html+='</dl>'
-    fields={'510500':[('收盘','price',''),('MA120','ma120',''),('PE分位','valuation_percentile','%'),('PB分位','pb_percentile','%')],
+    fields={'510500':[('收盘','price',''),('MA16','ma16',''),('买入上沿','ma16_upper',''),('退出下沿','ma16_lower',''),
+                        ('近60日最高收盘','high60',''),('此前20日最大回落','prior_pullback_pct','%'),
+                        ('PE五年分位（参考）','valuation_percentile','%'),('PB五年分位（参考）','pb_percentile','%')],
             '588000':[('收盘','price',''),('MA16','ma16','')],
             '513100':[('收盘','price',''),('MA20','ma20',''),('12个月动量','momentum12_pct','%'),('相对MA60偏离','ma60_deviation_pct','%')],
             '588170':[('收盘','price',''),('MA20','ma20','')]}
@@ -107,6 +106,9 @@ def basis(code,s,state,asset,source):
     if state:values=[('含分红净值指数' if code=='004433' else '收盘',state['value'],''),('MA16',state['ma'],'')]
     if code=='588170' and s['status']!='error':values.extend((k,v,'') for k,v in reclaim_levels(s))
     if state and not observe:values.append(('理论仓位','持有' if state['held'] else '空仓',''))
+    if code=='510500':
+        values.append(('理论仓位',{1:'持有',0:'空仓'}.get(d.get('theoretical_position')),''))
+        values.append(('最近有效买点',d.get('last_entry_date'),''))
     if code=='588170':values.append(('理论仓位',{'1.0':'全仓','0.5':'半仓','0.0':'空仓'}.get(str(d.get('target_exposure'))),''))
     html+='<h3>当前判断数据</h3><dl class="etf-values">'
     formatted=[]
@@ -115,8 +117,9 @@ def basis(code,s,state,asset,source):
         formatted.append('<div><dt>'+escape(label)+'</dt><dd>'+escape(text)+'</dd></div>')
     html+=''.join(formatted)+'</dl>'
     notes=[source,s.get('date') or '日期待核实']
-    if code=='510500':notes.append('估值取自已披露的滞后月度 PE、PB')
-    if not observe:notes.append('历史模拟，每笔10元。年化按峰值本金计，含空仓期；回撤按峰值本金加逐日盈亏计。')
+    if code=='510500':
+        notes.append('PE、PB仅供估值参考。历史模拟按510500前复权收盘发出信号，下一交易日按006087净值一次成交。初始预算2000元，年化和最大回撤沿用峰值本金口径，含空仓期及赎回费。')
+    elif not observe:notes.append('历史模拟，每笔10元。年化按峰值本金计，含空仓期；回撤按峰值本金加逐日盈亏计。')
     if code=='588000':notes.append('star50_daily_v4 · 2026年12月8日启用，此前为历史回放。')
     if code in ('515880','004433'):notes.append('历史筛选结果，尚待前瞻验证。')
     if observe:notes.append('仅观察，未启用交易策略。')
@@ -165,7 +168,11 @@ def render_asset(s,data):
     previous=display.get('signal_observations',{}).get(code,{}).get(s.get('date'),{})
     if previous.get('version')==details.get('strategy_version') and previous.get('status')==s['status']:
         event=event or previous.get('transition')
-    event_label=('buy' if details.get('new_buy_event') else s['status']) if event else ''
+    if code=='510500':
+        event_label=s['status'] if ((s['status']=='buy' and details.get('new_buy_event')) or
+                                    (s['status']=='exit' and details.get('new_exit_event'))) else ''
+    else:
+        event_label=('buy' if details.get('new_buy_event') else s['status']) if event else ''
     meta=f'data-market-status="{s["status"]}" data-market-date="{s.get("date","")}" data-event="{event_label}" data-observe="{int(observe)}" data-invalid="{int(bool(details.get("insufficient_history") or details.get("data_warning") or code in data.get("errors",{}) or s["status"]=="error"))}"'
     body=f'<article class="card market-card" data-asset-symbol="{code}" {meta}><h2>{escape(name)}</h2><div class="market-pair">{columns}</div>'
     body+=f'<p class="market-alert" data-etf-day="{quote.get("day","")}" data-nav-day="{unit.get("day","")}" data-access-day="{terms_info.get("day","")}" data-otc="{c or ""}">'+escape(' · '.join(alert))+'</p>'+rail

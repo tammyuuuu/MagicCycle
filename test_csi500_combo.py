@@ -55,6 +55,7 @@ class ComboTests(unittest.TestCase):
   import config,strategies
   item={**next(i for i in config.TARGET_ETFS if i['code']=='510500'),
         'valuation_history':self.pe.to_dict('records'),'pb_valuation_history':self.pb.to_dict('records')}
+  item['broad_strategy']='pe_or_pb5_pe_exit'
   s=strategies.analyze_asset(self.p,item)
   d=s['details'];self.assertEqual(d['strategy_version'],STRATEGY_VERSION)
   from asset_states import STATE_CATALOG

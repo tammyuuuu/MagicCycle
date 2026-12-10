@@ -787,55 +787,59 @@
     "name": "中证500ETF",
     "asset_type": "broad_etf",
     "subtype": "中证500",
-    "date": "2026-12-09",
-    "status": "exit",
-    "action": "退出",
-    "reason": "当前PE估值不算低，价格也不高于120日均线，因此策略建议退出。如果尚未买入，继续等待即可。",
+    "date": "2026-12-10",
+    "status": "watch",
+    "action": "观察",
+    "reason": "本轮理论持有，首次买点为2026-11-30。实际空仓继续等待下一轮，不追买。",
     "risk_level": "normal",
     "metrics": {
-      "price": 6.532,
-      "day_change_pct": -0.41,
+      "price": 6.6,
+      "day_change_pct": 1.04,
       "historical_percentile": null,
-      "drawdown": -27.78,
-      "rsi14": 51.07,
-      "ma5": 6.5116,
-      "ma10": 6.4588,
-      "ma20": 6.3609,
-      "ma60": 6.8594,
-      "ma120": 7.472425,
-      "ma20_slope": -0.04425000000000079,
-      "volatility": 0.02146252262850802,
-      "atr": 0.20164938071617028,
-      "volume_ratio": 0.5872827807913318,
-      "valuation_percentile": 69.67,
-      "pb_percentile": 71.31
+      "drawdown": -27.03,
+      "rsi14": 53.15,
+      "ma5": 6.5038,
+      "ma10": 6.53,
+      "ma20": 6.3595,
+      "ma60": 6.8398,
+      "ma120": 7.4568,
+      "ma20_slope": -0.038399999999999324,
+      "volatility": 0.021530433901368724,
+      "atr": null,
+      "volume_ratio": null,
+      "valuation_percentile": 50.82,
+      "pb_percentile": 71.31,
+      "ma16": 6.3584375,
+      "high60": 7.872,
+      "ma16_upper": 6.48560625,
+      "ma16_lower": 6.23126875,
+      "prior_pullback_pct": 26.150758810987085
     },
     "details": {
       "trend": "weak",
       "position": null,
       "overheated": false,
       "insufficient_history": false,
-      "history_days": 2898,
-      "holding": false,
+      "history_days": 2899,
+      "holding": null,
       "holding_return": null,
       "parameters": {
+        "peak_window": 60,
+        "pullback_lookback": 20,
+        "min_pullback_pct": 8,
+        "ma_window": 16,
+        "price_buffer": 0.02,
         "valuation_years": 5,
         "pb_valuation_years": 5,
         "fixed_valuation_years": true,
-        "entry_percentile": 60,
-        "pb_entry_percentile": 10,
-        "exit_percentile": 30,
-        "entry_ma_window": 120,
-        "ma_window": 120,
         "valuation_lag": 1,
-        "exit_priority": true,
-        "signal_execution": "next_open"
+        "signal_execution": "next_session"
       },
       "data_warning": null,
       "fundamental_data_available": null,
       "strategy_mode": "broad_individual",
-      "strategy_id": "pe_or_pb5_pe_exit",
-      "strategy_version": "csi500_pe_or_pb5_pe_exit_v4",
+      "strategy_id": "trend16_pullback8",
+      "strategy_version": "csi500_t16_2_8_v5",
       "legacy": null,
       "enabled_decisions": [
         "buy",
@@ -844,103 +848,152 @@
       ],
       "valuation": {
         "metric": "PE",
-        "value": 38.8,
-        "date": "2026-11-06",
-        "source": "乐咕乐股 · 指数等权滚动PE（ttmPe，月度快照）",
+        "value": 36.27,
+        "date": "2026-12-09",
+        "source": "乐咕乐股 · 指数加权滚动市盈率（月度）",
         "source_url": "https://legulegu.com/stockdata/index-basic",
         "frequency": "monthly",
         "window_years": 5,
         "samples": 61,
-        "history_start": "2021-11-30",
-        "percentile": 69.67
+        "history_start": "2021-12-31",
+        "percentile": 50.82
       },
       "pb_valuation": {
         "metric": "PB",
-        "value": 3.31,
-        "date": "2026-11-06",
+        "value": 3.35,
+        "date": "2026-12-09",
         "source": "乐咕乐股 · 指数等权市净率（pb，月度快照）",
         "source_url": "https://legulegu.com/api/stockdata/index-basic-pb",
         "frequency": "monthly",
         "window_years": 5,
         "samples": 61,
-        "history_start": "2021-11-30",
+        "history_start": "2021-12-31",
         "percentile": 71.31
       },
+      "pb_data_warning": null,
       "strategy_options": {},
       "valuation_options": {},
-      "pb_data_warning": "PB接口暂不可用：ModuleNotFoundError；使用已缓存记录",
+      "theoretical_position": 1,
+      "last_entry_date": "2026-11-30",
+      "new_buy_event": false,
+      "new_exit_event": false,
       "new_money_fraction": 0.0,
       "strategy_presentation": {
-        "title": "PE或PB5买入、PE退出 · PE/PB固定5年",
-        "method": "PE、PB固定5年。PE分位低于60%且收盘高于MA120，或PB分位低于10%时进入；PE分位至少30%且收盘不高于MA120时退出。退出优先，其余时间保持原状态。",
-        "version": "csi500_pe_or_pb5_pe_exit_v4",
+        "title": "回落 8% 后首次突破 MA16 上沿",
+        "method": "此前20个交易日内，至少一次收盘较当时近60日最高收盘回落8%；随后首次收盘高于MA16的102%时，下一交易日一次买入。收盘不高于MA16的98%时，下一交易日退出已有持仓，并重新等待入场条件。已有仓位持有至退出条件出现。错过首次买点则继续空仓，等待下一轮完整条件。PE/PB仅供参考。",
+        "version": "csi500_t16_2_8_v5",
         "backtest": {
-          "start": "2014-03-31",
-          "end": "2026-10-30",
-          "annual_pct": 12.209329116607105,
+          "start": "2021-12-09",
+          "end": "2026-12-09",
+          "annual_pct": 12.499314028,
           "annual_method": "CAGR",
-          "max_drawdown_pct": 56.094470163923106,
-          "total_pct": 326.1108494347008,
-          "orders": 60,
-          "note": "近5年估值参考。10万元固定本金；次日开盘，单边0.1%滑点、佣金万一最低5元，空仓现金收益0。历史条件模拟。"
+          "max_drawdown_pct": 7.724722873,
+          "total_pct": 80.1832273,
+          "orders": 25,
+          "note": "Test T16_2_8 固定规则；2000元预算，510500收盘信号，006087下一交易日净值。峰值本金口径，含空仓期及赎回费。"
         }
       }
     },
     "decision_basis": [
       [
-        "估值参考",
-        "PE、PB均固定近5年；不随全局估值参考切换"
-      ],
-      [
-        "PE分位",
-        "69.67%（2026-11-06）"
-      ],
-      [
-        "PB分位",
-        "71.31%（2026-11-06）"
-      ],
-      [
         "买入条件",
-        "PE分位低于60%且收盘高于MA120，或PB分位低于10%；退出条件成立时不买入"
+        "此前20个交易日内，至少一次收盘较当时近60日最高收盘回落8%；随后首次收盘高于MA16的102%时，下一交易日一次买入。"
       ],
       [
         "退出条件",
-        "PE分位至少30%且收盘不高于MA120；退出优先，PB低估不覆盖退出"
+        "收盘不高于MA16的98%时，下一交易日退出已有持仓，并重新等待入场条件。"
       ],
       [
-        "策略阶段",
-        "退出或等待新的入场条件"
+        "持有与等待",
+        "已有仓位持有至退出条件出现。错过首次买点则继续空仓，等待下一轮完整条件。"
+      ],
+      [
+        "MA16",
+        "6.3584"
+      ],
+      [
+        "买入上沿",
+        "6.4856"
+      ],
+      [
+        "退出下沿",
+        "6.2313"
+      ],
+      [
+        "近60日最高收盘",
+        "7.872"
+      ],
+      [
+        "此前20日最大回落",
+        "26.1508%"
+      ],
+      [
+        "PE五年分位（参考）",
+        "50.82%"
+      ],
+      [
+        "PB五年分位（参考）",
+        "71.31%"
+      ],
+      [
+        "理论仓位",
+        "持有"
       ]
     ],
     "decision_conditions": [
       {
-        "condition": "估值参考",
-        "result": "PE、PB均固定近5年；不随全局估值参考切换",
-        "met": null
-      },
-      {
-        "condition": "PE分位",
-        "result": "69.67%（2026-11-06）",
-        "met": null
-      },
-      {
-        "condition": "PB分位",
-        "result": "71.31%（2026-11-06）",
-        "met": null
-      },
-      {
         "condition": "买入条件",
-        "result": "PE分位低于60%且收盘高于MA120，或PB分位低于10%；退出条件成立时不买入",
+        "result": "此前20个交易日内，至少一次收盘较当时近60日最高收盘回落8%；随后首次收盘高于MA16的102%时，下一交易日一次买入。",
         "met": null
       },
       {
         "condition": "退出条件",
-        "result": "PE分位至少30%且收盘不高于MA120；退出优先，PB低估不覆盖退出",
+        "result": "收盘不高于MA16的98%时，下一交易日退出已有持仓，并重新等待入场条件。",
         "met": null
       },
       {
-        "condition": "策略阶段",
-        "result": "退出或等待新的入场条件",
+        "condition": "持有与等待",
+        "result": "已有仓位持有至退出条件出现。错过首次买点则继续空仓，等待下一轮完整条件。",
+        "met": null
+      },
+      {
+        "condition": "MA16",
+        "result": "6.3584",
+        "met": null
+      },
+      {
+        "condition": "买入上沿",
+        "result": "6.4856",
+        "met": null
+      },
+      {
+        "condition": "退出下沿",
+        "result": "6.2313",
+        "met": null
+      },
+      {
+        "condition": "近60日最高收盘",
+        "result": "7.872",
+        "met": null
+      },
+      {
+        "condition": "此前20日最大回落",
+        "result": "26.1508%",
+        "met": null
+      },
+      {
+        "condition": "PE五年分位（参考）",
+        "result": "50.82%",
+        "met": null
+      },
+      {
+        "condition": "PB五年分位（参考）",
+        "result": "71.31%",
+        "met": null
+      },
+      {
+        "condition": "理论仓位",
+        "result": "持有",
         "met": null
       }
     ]

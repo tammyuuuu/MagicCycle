@@ -6,7 +6,7 @@ from broad_signal_rules import signal_frame, valuation_positions, low_value_or_t
 from valuation_data import SOURCE, SOURCE_URL, summarize
 
 VERSION = 'broad_individual_v1'
-CSI500_VERSION = 'csi500_value_trend_confirm_v3'  # Legacy only; active version lives in csi500_pe_pb_strategy.
+CSI500_VERSION = 'csi500_value_trend_confirm_v3'  # Legacy only; retained for research replay.
 
 
 def individual_frame(data, history, strategy_id, years=5, pb_history=None):
@@ -16,6 +16,9 @@ def individual_frame(data, history, strategy_id, years=5, pb_history=None):
         return frame(data, history, pb_history if pb_history is not None else load_pb_cache(data.index[-1]))
     if strategy_id == 'trend16_buffer2_daily':
         from star50_event_strategy import frame
+        return frame(data)
+    if strategy_id == 'trend16_pullback8':
+        from csi500_trend_strategy import frame
         return frame(data)
     close = data.close
     window = {'value_confirmed_exit': 80, 'value_or_trend120': 120, 'value_trend_confirm120': 120, 'trend20': 20, 'trend16_buffer2': 16}[strategy_id]

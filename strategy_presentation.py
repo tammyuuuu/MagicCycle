@@ -2,6 +2,8 @@
 from pathlib import Path
 import json
 
+from csi500_trend_strategy import STRATEGY_VERSION as CSI500_TREND, TITLE as CSI500_TITLE, ENTRY as CSI500_ENTRY, EXIT as CSI500_EXIT, WATCH as CSI500_WATCH
+
 RESULTS = Path(__file__).resolve().parent / 'results/active_strategy_backtests/summary.json'
 RULES = {
  '510300': ('估值与趋势确认', 'PE分位低于30%且收盘高于MA60时进入；持有至PE分位至少90%且收盘不高于MA80时退出。'),
@@ -26,6 +28,9 @@ def presentation(summary, years=5):
     if code == '510300':
         title += f' · {years}年估值参考'
     version = summary.get('details', {}).get('strategy_version')
+    if code == '510500' and version == CSI500_TREND:
+        title = CSI500_TITLE
+        method = CSI500_ENTRY + CSI500_EXIT + CSI500_WATCH + 'PE/PB仅供参考。'
     if code == '588170' and version == 'sector_ma20_breakdown_reclaim_v3':
         title = '20日均线与五日低点退出'
         method = ('高于MA20时进入或恢复。收盘不高于MA20且触及此前五日最低收盘时减半；'
@@ -42,7 +47,7 @@ def presentation(summary, years=5):
             out['backtest'] = asset['backtests'].get(str(years)) or asset['backtests'].get('default')
     except (OSError, ValueError, KeyError, TypeError):
         pass
-    if code == '510500' and version != 'csi500_pe_or_pb5_pe_exit_v4':
+    if code == '510500' and version not in (CSI500_TREND, 'csi500_pe_or_pb5_pe_exit_v4'):
         out['method'] = '历史版本；不展示新版本的回测数字。'
     params = summary.get('details', {}).get('parameters', {})
     if code == '518850':

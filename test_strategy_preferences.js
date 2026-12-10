@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const source=fs.readFileSync('templates/_status_rail.html','utf8').split('<script>')[1].split('</script>')[0].replace(/\{\{[^}]+\}\}/g,'{}');
 const storage=new Map(),select={value:''};
-const context={console,setInterval(){},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},
+const context={console,setInterval(){},addEventListener(){},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},
  document:{addEventListener(){},getElementById:()=>select,querySelector:()=>null},Event,dispatchEvent(){},
  setInvestmentSummaries:list=>context.updated=list};
 context.window=context;vm.createContext(context);vm.runInContext(source,context);
@@ -25,10 +25,10 @@ withoutLongHistory.details.strategy_options['10']={status:'watch',action:'观察
 assert.equal(context.summaryWithValuationYears(withoutLongHistory,10).status,'watch');
 assert.equal(context.summaryWithValuationYears(withoutLongHistory,10).details.insufficient_history,true);
 assert.equal(context.updated.find(s=>s.symbol==='510300').details.strategy_version,'csi300_value_confirm_v2');
-assert.equal(context.updated.find(s=>s.symbol==='510500').details.strategy_version,'csi500_pe_or_pb5_pe_exit_v4');
+assert.equal(context.updated.find(s=>s.symbol==='510500').details.strategy_version,'csi500_t16_2_8_v5');
 assert.deepStrictEqual(context.updated.find(s=>s.symbol==='510500').details.strategy_presentation.backtest,
  context.STRATEGY_SUMMARIES.find(s=>s.symbol==='510500').details.strategy_presentation.backtest);
-assert.equal(context.updated.find(s=>s.symbol==='510500').details.parameters.pb_entry_percentile,10);
+assert.equal(context.updated.find(s=>s.symbol==='510500').details.parameters.min_pullback_pct,8);
 // 行业买点不随持仓改成加仓，三个启用决策仍对应原轴线颜色。
 context.ASSET_STATE_CATALOG={sector_etf:[['add','加仓','','未启用'],['buy','买入','','新买点'],['watch','观察','','保持'],['reduce','减仓','','未启用'],['exit','退出','','线下']]};
 context.ASSET_DISPLAY_STATUS_MAP={sector_etf:{}};

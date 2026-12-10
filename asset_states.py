@@ -79,7 +79,10 @@ STATE_CATALOG['us_equity']=[
  ('exit','退出','red','最近完整月份的过去12个月涨幅不为正，考虑退出已有持仓。')]
 
 # 分标的策略沿用五步轴线；未验证的加仓、减仓不触发。
+from csi500_trend_strategy import STRATEGY_ID as CSI500_TREND, ENTRY as CSI500_ENTRY, EXIT as CSI500_EXIT, WATCH as CSI500_WATCH
+
 for strategy_id,buy,exit_ in [
+ (CSI500_TREND, CSI500_ENTRY, CSI500_EXIT),
  ('pe_or_pb5_pe_exit','PE五年分位低于60%且收盘高于MA120，或PB五年分位低于10%；退出优先，进入后保持许可。','PE五年分位至少30%且收盘不高于MA120，退出剩余持仓；PB低估不覆盖退出。'),
  ('value_confirmed_exit','PE分位低于30%且高于60日均价，进入买入阶段；退出前保持许可。','PE分位至少90%且不高于80日均价，退出剩余持仓。'),
  ('value_or_trend120','PE分位低于30%，或低于60%且高于120日均价时进入买入阶段。','PE分位至少30%且不高于120日均价，退出剩余持仓。'),
@@ -91,6 +94,7 @@ for strategy_id,buy,exit_ in [
   ('add','加仓','green','本轮只验证买入与退出，暂不单独触发加仓。'),
   ('buy','买入','blue',buy),('watch','观察','amber','收盘高于MA16的98%且不高于102%时观察。' if strategy_id=='trend16_buffer2_daily' else '等待入场条件或足够数据。'),
   ('reduce','减仓','red','本轮不单独触发减仓。'),('exit','退出','red',exit_)]
+STATE_CATALOG[CSI500_TREND][2] = ('watch','观察','amber',CSI500_WATCH)
 
 
 STATE_CATALOG['bond_fund']=[('buy','买入／持有','blue','长期持有是当前主要策略；辅助指标不触发等待、减仓或退出。')]

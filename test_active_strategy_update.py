@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 from broad_signal_rules import confirmed_value_trend
 from broad_individual_strategy import individual_frame
-from csi500_pe_pb_strategy import STRATEGY_VERSION as CSI500_VERSION
+from csi500_trend_strategy import STRATEGY_VERSION as CSI500_VERSION
 from strategy_presentation import presentation,render
 
 ROOT=Path(__file__).resolve().parent
@@ -34,21 +34,21 @@ class ActiveStrategyUpdateTests(unittest.TestCase):
 
  def test_metrics_are_bound_to_asset_version_and_preference(self):
   s=dict(symbol='510500',details={'strategy_version':CSI500_VERSION})
-  five=presentation(s,5);self.assertAlmostEqual(five['backtest']['annual_pct'],12.209329,places=4)
-  self.assertAlmostEqual(five['backtest']['max_drawdown_pct'],56.094470,places=4)
+  five=presentation(s,5);self.assertAlmostEqual(five['backtest']['annual_pct'],12.499314,places=4)
+  self.assertAlmostEqual(five['backtest']['max_drawdown_pct'],7.724723,places=4)
   self.assertEqual(presentation(s,3)['backtest'],five['backtest'])
   old=presentation(dict(symbol='510500',details={'strategy_version':'csi500_value_trend_v2'}))
   self.assertIsNone(old['backtest'])
   from bs4 import BeautifulSoup
   html=BeautifulSoup(render(five),'html.parser')
-  self.assertIn('12.21%',html.get_text());self.assertIn('56.09%',html.get_text())
+  self.assertIn('12.50%',html.get_text());self.assertIn('7.72%',html.get_text())
   self.assertEqual(len(html.select('.strategy-stats > div')),2)
   self.assertFalse(html.select('.strategy-method, .strategy-note'))
 
  def test_all_valuation_metrics_recomputed_from_accounts_in_percent_points(self):
   registry=json.loads((ROOT/'results/active_strategy_backtests/summary.json').read_text(encoding='utf8'))['assets']
-  for code in ['510300','510500']:
-   for year in ([3,5,10] if code=='510300' else [5]):
+  for code in ['510300']:
+   for year in [3,5,10]:
     bt=registry[code]['backtests'][str(year)]
     curve=pd.read_csv(ROOT/f'results/active_strategy_backtests/{code}_{year}_daily.csv',index_col=0,parse_dates=True)
     values=np.r_[100000.,curve.equity.to_numpy()]
@@ -91,7 +91,7 @@ class ActiveStrategyUpdateTests(unittest.TestCase):
    result=client.post('/api/decide',json={'etf':'510500','holding':True,'current_return':-80}).get_json()
    self.assertEqual(result['summary']['details']['strategy_version'],CSI500_VERSION)
    self.assertEqual(result['decision']['action'],result['summary']['status'])
-   self.assertEqual(result['summary']['details']['parameters']['entry_percentile'],60)
-   self.assertEqual(result['summary']['details']['parameters']['pb_entry_percentile'],10)
+   self.assertEqual(result['summary']['details']['parameters']['min_pullback_pct'],8)
+   self.assertEqual(result['summary']['details']['parameters']['ma_window'],16)
 
 if __name__=='__main__':unittest.main()

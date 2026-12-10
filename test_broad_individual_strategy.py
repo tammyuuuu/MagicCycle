@@ -26,7 +26,7 @@ class IndividualStrategyTests(unittest.TestCase):
         self.assertEqual(permission.iloc[6],0.)
         self.assertEqual(permission.iloc[7],1.) # 低估仍可直接进入
         prices,history,_=load('510500','000905')
-        s=strategies.analyze_asset(prices,self.item('510500',history))
+        s=strategies.analyze_asset(prices,{**self.item('510500',history),'broad_strategy':'pe_or_pb5_pe_exit'})
         self.assertEqual(s['details']['strategy_version'],'csi500_pe_or_pb5_pe_exit_v4')
         self.assertEqual(s['details']['parameters']['pb_entry_percentile'],10)
 
@@ -62,6 +62,7 @@ class IndividualStrategyTests(unittest.TestCase):
                 from research_star50_search import confirmed_ma
                 rules[key]=confirmed_ma(prices.close,16,buffer=.02)
             if code=='510500':
+                item = {**item,'broad_strategy':'pe_or_pb5_pe_exit'}  # frozen rollback parity
                 from csi500_pe_pb_strategy import frame
                 from valuation_data import load_pb_cache
                 rules[key]=frame(prices,history,load_pb_cache()).position
@@ -111,7 +112,7 @@ class IndividualStrategyTests(unittest.TestCase):
 
     def test_estimation_missing_does_not_fallback_to_old_strategy(self):
         prices,history,_=load('510500','000905');item=self.item('510500',history)
-        s=strategies.analyze_asset(prices,{**item,'valuation_history':[]})
+        s=strategies.analyze_asset(prices,{**item,'broad_strategy':'pe_or_pb5_pe_exit','valuation_history':[]})
         self.assertEqual(s['status'],'watch')
         self.assertTrue(s['details']['insufficient_history'])
         self.assertIsNone(s['details']['legacy'])

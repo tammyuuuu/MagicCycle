@@ -126,7 +126,7 @@ def attach_valuation(item, as_of):
             history = history[history.date <= pd.Timestamp(as_of)].copy()
             history.date = history.date.dt.strftime('%Y-%m-%d')
             result['valuation_history'] = history.to_dict('records')
-    if item.get('broad_strategy') == 'pe_or_pb5_pe_exit' and 'pb_valuation_history' not in item:
+    if item.get('broad_strategy') in ('pe_or_pb5_pe_exit', 'trend16_pullback8') and 'pb_valuation_history' not in item:
         pb = get_pb_history(as_of)
         result['pb_valuation_history'] = pb['history']
         if pb.get('warning'):

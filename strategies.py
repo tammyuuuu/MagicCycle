@@ -225,6 +225,9 @@ def _analyze_asset(df, item, holding=None, overrides=None, sell_rules=None):
         from us_etf_strategy import analyze
         return analyze(d, item, metrics, details)
     if asset == 'broad_etf' and item.get('strategy_mode') == 'broad_individual':
+        if item.get('broad_strategy') == 'trend16_pullback8':
+            from csi500_trend_strategy import analyze
+            return analyze(d, item, metrics, details, holding=bool(h['holding']) if 'holding' in h else None)
         from broad_individual_strategy import analyze
         return analyze(d, item, metrics, details)
     status, action, reason, risk = 'watch', '暂时观察', '等待足够行情后再判断。', 'normal'
