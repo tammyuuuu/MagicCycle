@@ -139,11 +139,18 @@ def generate_signals(df: pd.DataFrame, name: str, params: dict = None) -> pd.Ser
 def analyze_asset(df, item, holding=None, overrides=None, sell_rules=None):
     from strategy_presentation import attach
     if item.get('strategy_mode')=='sector_timing':
-        from monitor_universe import loaded, timing_summary
+        from monitor_universe import loaded, timing_summary, TIMING_SPECS
         code = item['code']
+        params = TIMING_SPECS[code]['params']
+        history_short = len(df) < max(params['peak'] + params['look'], params['buy'], params['sell'])
+        current = loaded()['states'][code]
+        if history_short:
+            current = {**current, 'valid': False}
         h = holding or {}
-        return timing_summary(code, loaded()['states'][code], holding=h.get('holding'),
-                              pending=bool(h.get('settlement_pending')), last_exit_signal=h.get('last_exit_signal'))
+        result = timing_summary(code, current, holding=h.get('holding'),
+                                pending=bool(h.get('settlement_pending')), last_exit_signal=h.get('last_exit_signal'))
+        result['details']['insufficient_history'] = history_short
+        return result
     return attach(_analyze_asset(df, item, holding, overrides, sell_rules))
 
 
