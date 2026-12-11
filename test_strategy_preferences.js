@@ -42,7 +42,7 @@ for(const [status,pos,color] of [['add',0,'#7146aa'],['buy',25,'#5265b6'],['watc
 }
 vm.runInContext(fs.readFileSync('archive/legacy_ui/investment_tools.js','utf8'),context);
 const sector=context.STRATEGY_SUMMARIES.find(s=>s.symbol==='588170');
-assert(['sector_ma20_partial_v2','sector_ma20_breakdown_reclaim_v3'].includes(sector.details.strategy_version));
+assert(['sector_ma20_partial_v2','sector_ma20_breakdown_reclaim_v3','R_20_10_8_14_0.5_8_2_first_now_wait5'].includes(sector.details.strategy_version));
 const base={...sector,risk_level:'normal',details:{...sector.details,insufficient_history:false,data_warning:null}};
 for(const [status,expected] of [['buy',500],['watch',0],['exit',0]]){
  const calculation=context.InvestmentLogic.calculate(1000,[0,100,0,0,0],context.InvestmentLogic.defaults,[{...base,status}],{date:base.date,tradingDay:true});

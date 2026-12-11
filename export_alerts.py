@@ -154,9 +154,18 @@ def main(out_path: str = DEFAULT_OUT, offline: bool = False, *, _local_only: boo
     params, rules = _load_rules()
     using_saved = params is not None and rules is not None
 
+    from monitor_universe import loaded, snapshot, timing_summary
+    directory=Path(out_path).resolve().parent
+    directory.mkdir(parents=True,exist_ok=True)
+    snapshot(directory, not _local_only)
+    market = loaded(directory)
     etfs_reps = []
     stale_notes = []
     for item in cfg.TARGET_ETFS:
+        if item.get('strategy_mode')=='sector_timing':
+            summary = timing_summary(item['code'], market['states'][item['code']])
+            etfs_reps.append({**item, 'summary':summary, 'rep':{'date':summary['date'], 'close':summary['metrics']['price']}})
+            continue
         try:
             df = fetcher.fetch_etf_daily(item["code"], start="20100101",
                                          end="20500101")
@@ -188,7 +197,6 @@ def main(out_path: str = DEFAULT_OUT, offline: bool = False, *, _local_only: boo
     from stock_monitor import refresh as refresh_stocks
     if not _local_only:
         refresh_stocks()
-    from monitor_universe import snapshot
     if not _local_only:
         from display_quotes import refresh
         refresh(Path(out_path).resolve().parent)
@@ -200,7 +208,6 @@ def main(out_path: str = DEFAULT_OUT, offline: bool = False, *, _local_only: boo
     from display_quotes import observe_signals
     previous=Path(out_path).with_suffix('.json')
     observe_signals(directory,[i.get('summary') for i in etfs_reps],json.loads(previous.read_text(encoding='utf8')) if previous.exists() else [])
-    snapshot(Path(out_path).resolve().parent,not _local_only)
     html = _build_page(etfs_reps, gen_time, using_saved, stale_note, access_snapshot, output_dir=os.path.dirname(os.path.abspath(out_path)))
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     # PWA resources live beside the exported HTML, including for --out.

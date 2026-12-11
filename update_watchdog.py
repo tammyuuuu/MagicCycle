@@ -70,8 +70,17 @@ def check_online(now):
     manifest = json.loads(request(SITE + 'pwa-manifest.json' + suffix))
     if hashlib.sha256(html).hexdigest() != manifest['hashes']['index.html']:
         return False, 'Published HTML does not match release manifest'
-    return assess(rows, html.decode('utf8'), expected_etf, expected_us,
-                  [r['code'] for r in config.TARGET_ETFS])
+    ready, reason = assess(rows, html.decode('utf8'), expected_etf, expected_us,
+                           [r['code'] for r in config.TARGET_ETFS])
+    if not ready:
+        return ready, reason
+    from sector_timing_strategy import SPECS
+    states = json.loads(request(SITE + 'monitor_snapshot.json' + suffix))['states']
+    for code in SPECS:
+        s=states.get(code,{})
+        if not s.get('valid') or s.get('day')!=expected_etf:
+            return False, f'Sector {code}: signal source not published for {expected_etf}'
+    return ready, reason
 
 
 def credential():

@@ -169,9 +169,44 @@
       }
     },
     "588170": {
-      "version": "sector_ma20_breakdown_reclaim_v3",
+      "version": "R_20_10_8_14_0.5_8_2_first_now_wait5",
       "backtests": {
-        "default": {
+        "3": {
+          "start": "2023-12-10",
+          "end": "2026-12-10",
+          "annual_pct": 29.869751952,
+          "annual_method": "CAGR",
+          "max_drawdown_pct": 23.947352596,
+          "total_pct": 119.079491952,
+          "orders": 35,
+          "source": "950125",
+          "period_label": "2023-12-10 — 2026-12-10 · 950125 指数代理"
+        },
+        "5": {
+          "start": "2021-12-10",
+          "end": "2026-12-10",
+          "annual_pct": 19.93558558,
+          "annual_method": "CAGR",
+          "max_drawdown_pct": 20.494846199,
+          "total_pct": 148.133991952,
+          "orders": 59,
+          "source": "950125",
+          "period_label": "2021-12-10 — 2026-12-10 · 950125 指数代理"
+        },
+        "1": {
+          "start": "2025-12-10",
+          "end": "2026-12-10",
+          "annual_pct": 59.625598957,
+          "annual_method": "CAGR",
+          "max_drawdown_pct": 17.088509959,
+          "total_pct": 59.57451155,
+          "orders": 13,
+          "source": "ETF",
+          "period_label": "2025-12-10 — 2026-12-10"
+        }
+      },
+      "comparison": {
+        "sector_ma20_breakdown_reclaim_v3": {
           "start": "2025-05-09",
           "end": "2026-10-30",
           "annual_pct": 88.74703353950414,
@@ -181,9 +216,7 @@
           "fees_yuan": 369.07,
           "annual_method": "CAGR",
           "note": "10万元，次日开盘，单边滑点0.1%，佣金万一最低5元。"
-        }
-      },
-      "comparison": {
+        },
         "sector_ma20_partial_v2": {
           "start": "2025-05-09",
           "end": "2026-10-30",

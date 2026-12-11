@@ -33,6 +33,13 @@ def main():
    assets['510500']=dict(version=CSI500_TREND,backtests=trend_backtests)
    report.append(dict(code='510500',version=CSI500_TREND,**trend_backtests['5']))
    continue
+  if item.get('strategy_mode')=='sector_timing':
+   code=item['code']
+   from sector_timing_strategy import SPECS, backtests
+   version=SPECS[code]['selected']
+   assets[code]=dict(version=version,backtests=backtests(code))
+   report.append(dict(code=code,version=version,**assets[code]['backtests']['5']))
+   continue
   code=item['code'];path=ROOT/f'data_cache/etf_{code}_tencent.csv';p=pd.read_csv(path,index_col='date',parse_dates=True).sort_index().loc[:'2026-10-30'];p.attrs['code']=code;hashes[str(path.relative_to(ROOT))]=hashlib.sha256(path.read_bytes()).hexdigest();tests={}
   if code=='518850':
    version=GOLD_VERSION

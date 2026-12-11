@@ -190,6 +190,16 @@ def api_backtest():
     rules = body.get("sell_rules") or DEFAULT_SELL_RULES
     start = body.get("start", "20160101")
     try:
+        from sector_timing_strategy import SPECS, RELEASE
+        if isinstance(etf,str) and etf in SPECS and body.get('version') in (None,SPECS[etf]['selected']):
+            year=str(body.get('years', 5))
+            row=next((r for r in RELEASE['experiments'] if r['rule']==SPECS[etf]['selected'] and r['window']==year),None)
+            if not row:
+                return jsonify({'error':'可查看近1、3、5年锁定回测'}),400
+            return jsonify(dict(ok=True,etf=etf,name=SPECS[etf]['name'],engine=row['rule'],mode='backtest',
+                                strategy=dict(row,annual_pct=row['annual'],max_drawdown_pct=-row['drawdown'],
+                                              orders=row['buys']+row['sells']),
+                                period=f"{row['start']} ~ {row['end']}",events=[],chart=None))
         df, item = _load_data(etf)
         if etf in ("588000","588170"):
             if etf == "588000":
@@ -249,9 +259,21 @@ def api_alerts():
     etf_arg = body.get("etf") or "all"
     etfs = [e for e in cfg.TARGET_ETFS
             if etf_arg == "all" or e["code"] == etf_arg]
+    from monitor_universe import loaded, TIMING_SPECS, timing_summary
+    etfs += [dict(code=code,name=spec['name'],index=spec['name'],strategy_mode='sector_timing')
+             for code,spec in TIMING_SPECS.items() if code!='588170' and etf_arg in (code,'all')]
+    market_cards = body.get('market_cards')
+    data = loaded() if market_cards or any(i.get('strategy_mode')=='sector_timing' for i in etfs) else None
     out = []
     for item in etfs:
         try:
+            if item.get('strategy_mode')=='sector_timing':
+                code=item['code']
+                summary=timing_summary(code,data['states'][code])
+                out.append(dict(code=code,name=item['name'],index=item['index'],summary=summary,
+                                asset_type='sector_etf',strategy_type='industry',text=summary['reason'],
+                                rep=dict(date=summary['date'],close=summary['metrics']['price'])))
+                continue
             df, item = _load_data(item["code"])
             summary = strategies.analyze_asset(df, valuation_data.attach_valuation(item, df.index[-1].date().isoformat()), overrides=params if item.get("asset_type") == "broad_etf" else None, sell_rules=rules)
             rep = summary["details"]["legacy"] or {"date": summary["date"], "close": summary["metrics"]["price"]}
@@ -266,12 +288,11 @@ def api_alerts():
         except Exception as e:
             out.append({"code": item["code"], "name": item["name"],
                         "error": f"{type(e).__name__}: {e}"})
-    if (request.get_json(silent=True) or {}).get('market_cards'):
-        from monitor_universe import loaded, LEGACY
+    if market_cards:
+        from monitor_universe import LEGACY
         from today_cards import render_asset
-        data=loaded()
         for item in out:
-            if item['code'] in LEGACY:
+            if item['code'] in LEGACY or item['code'] in TIMING_SPECS:
                 item['market_html']=render_asset(item.get('summary') or dict(symbol=item['code'],status='error',date='',action='待更新',metrics={},details={}),data)
     return jsonify(_as_plain(out))
 
@@ -284,6 +305,15 @@ def api_decide():
     params = body.get("params") or {}
     rules = body.get("sell_rules") or DEFAULT_SELL_RULES
     etf = body.get("etf")
+    from monitor_universe import loaded, TIMING_SPECS, timing_summary
+    if isinstance(etf,str) and etf in TIMING_SPECS:
+        summary=timing_summary(etf,loaded()['states'][etf],
+                               holding=bool(body['holding']) if 'holding' in body else None,
+                               pending=bool(body.get('settlement_pending')),
+                               last_exit_signal=body.get('last_exit_signal'))
+        decision=dict(action=summary['status'],holding=summary['details']['holding'],buy_amount=None,
+                      sell_advice=summary['reason'],buy_advice=summary['reason'])
+        return jsonify(dict(ok=True, summary=summary, rep=None, decision=decision, name=summary['name']))
     # Reject unsupported input before data loading; computation failures remain 500.
     if not isinstance(etf, str) or not any(e["code"] == etf for e in cfg.TARGET_ETFS):
         return jsonify({"error": f"未知 ETF：{etf}"}), 400

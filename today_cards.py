@@ -26,7 +26,8 @@ def quote_col(heading,code,name,quote,fee,free=None):
 def signal_text(code,s,state):
     d=s.get('details',{});status=s['status']
     if d.get('insufficient_history') or d.get('data_warning'):return '判断资料不足，暂时观察。'
-    if code in ('510500','588000'):return s.get('reason','策略数据待更新。')
+    if code in ('510500','588000') or d.get('strategy_mode')=='sector_timing':
+        return s.get('reason','策略数据待更新。')
     if status=='watch':
         target=d.get('target_exposure')
         if state:target=int(state['held'])
@@ -65,14 +66,20 @@ def basis(code,s,state,asset,source):
     from asset_states import STATE_CATALOG
     from monitor_universe import RESEARCH, VERSION
     d=s['details'];m=s['metrics'];observe=d.get('observation_only')
+    timing=d.get('strategy_mode')=='sector_timing'
     version=d.get('strategy_version')
     rule='band16' if code in ('004433','515880') and version==VERSION else version
     html='<details class="etf-basis"><summary>查看判断依据</summary>'
     if not observe:
         rows={str(r['window']):r for r in RESEARCH['experiments'] if r['asset']==asset and r['rule']==rule and r['source']==('NAV' if code=='004433' else 'ETF')}
+        if timing:
+            from sector_timing_strategy import RELEASE
+            rows={r['window']:r for r in RELEASE['experiments'] if r['asset']==asset and r['rule']==version}
         def interval(year):
             r=rows.get(year)
-            return r['start']+' – '+r['end'] if r else '回测区间暂无'
+            if not r:return '回测区间暂无'
+            proxy=' · 950125 指数代理' if timing and r['source']=='950125' else ''
+            return r['start']+' – '+r['end']+proxy
         html+='<div class="etf-period"><small aria-live="polite">'+interval('5')+'</small>'
         html+='<div class="curve-ranges" role="group" aria-label="历史回测区间">'
         for year in ('1','3','5'):
@@ -103,13 +110,22 @@ def basis(code,s,state,asset,source):
             '513100':[('收盘','price',''),('MA20','ma20',''),('12个月动量','momentum12_pct','%'),('相对MA60偏离','ma60_deviation_pct','%')],
             '588170':[('收盘','price',''),('MA20','ma20','')]}
     values=[(name,m.get(k),unit) for name,k,unit in fields.get(code,[])]
-    if state:values=[('含分红净值指数' if code=='004433' else '收盘',state['value'],''),('MA16',state['ma'],'')]
-    if code=='588170' and s['status']!='error':values.extend((k,v,'') for k,v in reclaim_levels(s))
-    if state and not observe:values.append(('理论仓位','持有' if state['held'] else '空仓',''))
+    if timing:
+        p=d['parameters']
+        values=[('含分红再投资净值指数' if code=='004433' else '前复权收盘',m['price'],''),
+                (f"MA{p['buy']}（买入）",m['ma_buy'],''),(f"MA{p['sell']}（退出）",m['ma_sell'],''),
+                ('买入上沿',m['upper'],''),('退出下沿',m['lower'],''),
+                (f"此前{p['look']}日最大回落",m['prior_drop_pct'],'%'),
+                ('模拟仓位',('持有' if d['target_exposure'] else '空仓')+' · '+d['theory_day'],'')]
+        if code=='515880':values.append(('连续触及退出下沿',m['weak_streak'],'日'))
+        if code=='588170':values.append(('模拟冷却剩余（含当前日）',d['simulated_cooldown'],'个交易日'))
+    elif state:values=[('含分红净值指数' if code=='004433' else '收盘',state['value'],''),('MA16',state['ma'],'')]
+    if not timing and code=='588170' and s['status']!='error':values.extend((k,v,'') for k,v in reclaim_levels(s))
+    if not timing and state and not observe:values.append(('理论仓位','持有' if state['held'] else '空仓',''))
     if code=='510500':
         values.append(('理论仓位',{1:'持有',0:'空仓'}.get(d.get('theoretical_position')),''))
         values.append(('最近有效买点',d.get('last_entry_date'),''))
-    if code=='588170':values.append(('理论仓位',{'1.0':'全仓','0.5':'半仓','0.0':'空仓'}.get(str(d.get('target_exposure'))),''))
+    if not timing and code=='588170':values.append(('理论仓位',{'1.0':'全仓','0.5':'半仓','0.0':'空仓'}.get(str(d.get('target_exposure'))),''))
     html+='<h3>当前判断数据</h3><dl class="etf-values">'
     formatted=[]
     for label,value,unit in values:
@@ -119,9 +135,11 @@ def basis(code,s,state,asset,source):
     notes=[source,s.get('date') or '日期待核实']
     if code=='510500':
         notes.append('PE、PB仅供估值参考。历史模拟按510500前复权收盘发出信号，下一交易日按006087净值一次成交。初始预算2000元，年化和最大回撤沿用峰值本金口径，含空仓期及赎回费。')
+    elif timing:
+        notes.append('信号成立当日显示。历史模拟按下一交易日净值成交，延迟两日只作压力测试；独立预算2000元，年化按峰值本金计，最大回撤按含初始现金的逐日账户总资产计算。')
     elif not observe:notes.append('历史模拟，每笔10元。年化按峰值本金计，含空仓期；回撤按峰值本金加逐日盈亏计。')
     if code=='588000':notes.append('star50_daily_v4 · 2026年12月8日启用，此前为历史回放。')
-    if code in ('515880','004433'):notes.append('历史筛选结果，尚待前瞻验证。')
+    if not timing and code in ('515880','004433'):notes.append('历史筛选结果，尚待前瞻验证。')
     if observe:notes.append('仅观察，未启用交易策略。')
     return html+'<small>'+escape(' · '.join(notes))+'</small></details>'
 
@@ -132,6 +150,7 @@ def render_asset(s,data):
     c=a['otc'];etf=a['exchange_etf'];name='纳斯达克100' if code=='513100' else a['asset']
     display=data.get('display',{});state=data['states'].get(code)
     details=s.get('details',{});observe=details.get('observation_only',False)
+    timing=details.get('strategy_mode')=='sector_timing'
     terms_info=data.get('access',{}).get(c,{})
     terms=terms_info.get('terms') or a.get('terms') or []
     annual=next((t for t in terms if '管理费率' in t),'')
@@ -168,7 +187,7 @@ def render_asset(s,data):
     previous=display.get('signal_observations',{}).get(code,{}).get(s.get('date'),{})
     if previous.get('version')==details.get('strategy_version') and previous.get('status')==s['status']:
         event=event or previous.get('transition')
-    if code=='510500':
+    if code=='510500' or timing:
         event_label=s['status'] if ((s['status']=='buy' and details.get('new_buy_event')) or
                                     (s['status']=='exit' and details.get('new_exit_event'))) else ''
     else:
@@ -176,6 +195,10 @@ def render_asset(s,data):
     meta=f'data-market-status="{s["status"]}" data-market-date="{s.get("date","")}" data-event="{event_label}" data-observe="{int(observe)}" data-invalid="{int(bool(details.get("insufficient_history") or details.get("data_warning") or code in data.get("errors",{}) or s["status"]=="error"))}"'
     body=f'<article class="card market-card" data-asset-symbol="{code}" {meta}><h2>{escape(name)}</h2><div class="market-pair">{columns}</div>'
     body+=f'<p class="market-alert" data-etf-day="{quote.get("day","")}" data-nav-day="{unit.get("day","")}" data-access-day="{terms_info.get("day","")}" data-otc="{c or ""}">'+escape(' · '.join(alert))+'</p>'+rail
+    if timing:
+        flags={k:details[k] for k in ('entry_if_flat','exit_if_held','sessions')}
+        flags['codes']=[etf,c]
+        body+='<p class="current-reason" data-sector-account="'+escape(json.dumps(flags),quote=True)+'" hidden></p>'
     body+=basis(code,s,state,a['asset'],source)
     if c:
         fee=eq.get('fee',{})

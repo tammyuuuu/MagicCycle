@@ -18,7 +18,12 @@ RULES = {
 
 
 def presentation(summary, years=5):
+    from sector_timing_strategy import SPECS, BUY, EXIT, WATCH, backtests
     code = summary.get('symbol')
+    version = summary.get('details', {}).get('strategy_version')
+    if code in SPECS and version == SPECS[code]['selected']:
+        return dict(title=SPECS[code]['name']+' · 回落后趋势确认', method=BUY[code]+EXIT[code]+WATCH,
+                    version=version, backtest=backtests(code).get(str(years)))
     if code not in RULES:
         return None
     title, method = RULES[code]

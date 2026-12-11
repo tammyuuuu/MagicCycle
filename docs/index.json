@@ -1097,115 +1097,112 @@
   },
   {
     "symbol": "588170",
-    "name": "科创半导体ETF华夏",
-    "asset_type": "sector_etf",
-    "subtype": null,
+    "name": "半导体材料设备",
     "date": "2026-12-10",
+    "asset_type": "sector_etf",
     "status": "watch",
     "action": "观察",
-    "reason": "维持已有仓位。",
-    "risk_level": "normal",
+    "reason": "显示生效前的研究快照，等待新交易日的正式信号。",
     "metrics": {
-      "price": 0.831,
-      "day_change_pct": 2.21,
-      "historical_percentile": null,
-      "drawdown": -40.52,
-      "rsi14": 60.64,
-      "ma5": 0.8028,
-      "ma10": 0.7949,
-      "ma20": 0.7354,
-      "ma60": 0.7881,
-      "ma120": 0.9234,
-      "ma20_slope": 0.023149999999999893,
-      "volatility": 0.05216209947993168,
-      "atr": 0.05433733461193547,
-      "volume_ratio": 1.9864317370308087
+      "ma_buy": 0.7545000000000001,
+      "ma_sell": 0.799875,
+      "upper": 0.7582725,
+      "lower": 0.7838775,
+      "prior_drop_pct": 15.384615384615385,
+      "weak_streak": 0,
+      "price": 0.831
     },
     "details": {
-      "trend": "strong",
-      "position": null,
-      "overheated": false,
-      "insufficient_history": false,
-      "history_days": 409,
-      "holding": false,
-      "holding_return": null,
+      "strategy_mode": "sector_timing",
+      "strategy_id": "R_20_10_8_14_0.5_8_2_first_now_wait5",
+      "strategy_version": "R_20_10_8_14_0.5_8_2_first_now_wait5",
       "parameters": {
-        "ma_fast": 20,
-        "min_history": 20,
-        "exit_rule": "sector_ma20_breakdown_reclaim_v3"
+        "peak": 20,
+        "look": 10,
+        "depth": 8,
+        "buy": 14,
+        "up": 0.5,
+        "sell": 8,
+        "down": 2,
+        "mode": "first",
+        "exit": "now",
+        "reentry": "wait5"
       },
-      "data_warning": null,
-      "fundamental_data_available": null,
-      "strategy_version": "sector_ma20_breakdown_reclaim_v3",
-      "ma_window": 20,
-      "above_ma": true,
-      "fresh_entry": false,
-      "crossed_down": false,
-      "target_exposure": 1.0,
-      "below_days": 0,
+      "activated_on": "2026-12-11",
+      "holding": null,
+      "observation_only": false,
       "enabled_decisions": [
         "buy",
         "watch",
-        "reduce",
         "exit"
       ],
-      "activated_on": "2026-11-29",
-      "previous_version": "sector_ma20_partial_v2",
-      "legacy": {
-        "strategy_type": "industry",
-        "strategy_version": "sector_ma20_breakdown_reclaim_v3",
-        "date": "2026-12-10",
-        "close": 0.831,
-        "ma20": 0.7354,
-        "ma_value": 0.7354499999999999,
-        "previous_above": true,
-        "previous_ready": true,
-        "above_ma": true,
-        "fresh_entry": false,
-        "crossed_down": false,
-        "target_exposure": 1.0,
-        "data_warning": null,
-        "below_days": 0,
-        "insufficient_history": false,
-        "history_days": 409,
-        "status": "watch",
-        "action": "观察",
-        "reason": "维持已有仓位。",
-        "profile": {
-          "ma_fast": 20,
-          "min_history": 20,
-          "exit_rule": "sector_ma20_breakdown_reclaim_v3"
-        }
-      },
+      "legacy": null,
+      "data_warning": null,
+      "entry_if_flat": false,
+      "exit_if_held": false,
+      "new_buy_event": false,
+      "new_exit_event": false,
+      "target_exposure": 1,
+      "theory_day": "2026-12-10",
+      "simulated_cooldown": 0,
+      "actual_cooldown": 0,
+      "sessions": [
+        "2026-12-01",
+        "2026-12-02",
+        "2026-12-03",
+        "2026-12-04",
+        "2026-12-07",
+        "2026-12-08",
+        "2026-12-09",
+        "2026-12-10"
+      ],
       "strategy_presentation": {
-        "title": "20日均线与五日低点退出",
-        "method": "高于MA20时进入或恢复。收盘不高于MA20且触及此前五日最低收盘时减半；其后线下收盘低于减半信号日收盘才清仓。退出后五个交易日内收盘超过退出信号日最高价也可买回。",
-        "version": "sector_ma20_breakdown_reclaim_v3",
+        "title": "半导体材料设备 · 回落后趋势确认",
+        "method": "此前10个交易日内至少一次较当时近20日最高收盘回落8%，首次收盘高于MA14的100.5%且未触及退出下沿时，空仓且资金可用可一次买入。清仓信号后5个交易日内的首破机会跳过。收盘不高于MA8的98%时，当日给出退出条件，已有仓位全部退出。持有期间不加仓；空仓等待新条件，未到账资金不垫付。",
+        "version": "R_20_10_8_14_0.5_8_2_first_now_wait5",
         "backtest": {
-          "start": "2025-05-09",
-          "end": "2026-10-30",
-          "annual_pct": 88.74703353950414,
-          "max_drawdown_pct": 33.86,
-          "total_pct": 155.34,
-          "orders": 36,
-          "fees_yuan": 369.07,
+          "start": "2021-12-10",
+          "end": "2026-12-10",
+          "annual_pct": 19.93558558,
           "annual_method": "CAGR",
-          "note": "10万元，次日开盘，单边滑点0.1%，佣金万一最低5元。"
+          "max_drawdown_pct": 20.494846199,
+          "total_pct": 148.133991952,
+          "orders": 59,
+          "source": "950125",
+          "period_label": "2021-12-10 — 2026-12-10 · 950125 指数代理"
         }
       }
     },
-    "decision_conditions": [
-      {
-        "condition": "维持已有仓位。",
-        "met": true,
-        "result": "满足"
-      }
-    ],
     "decision_basis": [
       [
-        "维持已有仓位。",
-        "满足"
+        "买入",
+        "此前10个交易日内至少一次较当时近20日最高收盘回落8%，首次收盘高于MA14的100.5%且未触及退出下沿时，空仓且资金可用可一次买入。清仓信号后5个交易日内的首破机会跳过。"
+      ],
+      [
+        "退出",
+        "收盘不高于MA8的98%时，当日给出退出条件，已有仓位全部退出。"
+      ],
+      [
+        "观察",
+        "持有期间不加仓；空仓等待新条件，未到账资金不垫付。"
       ]
+    ],
+    "decision_conditions": [
+      {
+        "condition": "买入",
+        "result": "此前10个交易日内至少一次较当时近20日最高收盘回落8%，首次收盘高于MA14的100.5%且未触及退出下沿时，空仓且资金可用可一次买入。清仓信号后5个交易日内的首破机会跳过。",
+        "met": null
+      },
+      {
+        "condition": "退出",
+        "result": "收盘不高于MA8的98%时，当日给出退出条件，已有仓位全部退出。",
+        "met": null
+      },
+      {
+        "condition": "观察",
+        "result": "持有期间不加仓；空仓等待新条件，未到账资金不垫付。",
+        "met": null
+      }
     ]
   }
 ]

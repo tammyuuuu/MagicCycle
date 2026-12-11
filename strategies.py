@@ -138,6 +138,12 @@ def generate_signals(df: pd.DataFrame, name: str, params: dict = None) -> pd.Ser
 # 四类资产提醒入口。原有信号序列策略与回测接口保持不变。
 def analyze_asset(df, item, holding=None, overrides=None, sell_rules=None):
     from strategy_presentation import attach
+    if item.get('strategy_mode')=='sector_timing':
+        from monitor_universe import loaded, timing_summary
+        code = item['code']
+        h = holding or {}
+        return timing_summary(code, loaded()['states'][code], holding=h.get('holding'),
+                              pending=bool(h.get('settlement_pending')), last_exit_signal=h.get('last_exit_signal'))
     return attach(_analyze_asset(df, item, holding, overrides, sell_rules))
 
 

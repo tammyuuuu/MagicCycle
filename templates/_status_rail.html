@@ -83,7 +83,12 @@ function refreshMarketSummary(){
    const d=card.dataset,name=card.querySelector('h2').textContent,bad=d.invalid==='1'||!d.marketDate||d.marketDate<expected;
    if(d.observe==='1')observed.push(name);
    else if(bad)stale.push(name);
-   else{counts[d.marketStatus]=(counts[d.marketStatus]||0)+1;if(d.event&&d.marketDate===today)events.push(name+' '+names[d.event]);}
+   else{
+     const sector=card.querySelector('[data-sector-account]'), status=sector&&d.accountEvent||d.marketStatus;
+     counts[status]=(counts[status]||0)+1;
+     const event=sector&&d.accountEvent?(['buy','exit'].includes(status)?status:''):d.event;
+     if(event&&d.marketDate===today)events.push(name+' '+names[event]+(sector&&!d.accountEvent?'条件':''));
+   }
    const alert=card.querySelector('.market-alert');if(!alert)continue;
    alert.dataset.base??=alert.textContent;
    const warnings=[alert.dataset.base];

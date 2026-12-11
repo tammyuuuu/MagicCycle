@@ -54,7 +54,34 @@
     return {net,pnl,fee:cents(p.quantity*nav-net),even:Math.ceil(p.cost/units*1e4)/1e4,
       label:pnl>0?'盈利退出':pnl===0?'已经回本':pnl>=-1?'接近回本':'继续等待'};
   }
-  if(typeof module!=='undefined')module.exports={estimate,fifo,rate};
+  function sectorAdvice(flags, records, positions, pending){
+    const codes=new Set(flags.codes);
+    const current=positions.filter(p=>codes.has(p.code));
+    const held=current.some(p=>!p.closed&&(p.quantity>0||p.value>0||p.cost>0));
+    if(pending.some(r=>codes.has(r.code)))return ['watch','有在途交易或资金，等待确认和到账。'];
+    if(held){
+      return flags.exit_if_held?['exit','实际有持仓，今日达到退出条件，退出全部余仓。']:
+        ['watch','实际有持仓，维持现有仓位，不补仓。'];
+    }
+    if(!current.length||current.some(p=>!p.closed))return [null,'实际仓位待核实。'];
+    const sessions=flags.sessions;
+    if(flags.codes.includes('588170')){
+      // A confirmed full redemption starts the cool-off at its signal session.
+      // A fund fills on the session after the signal and confirms one session after pricing.
+      const exits=records.filter(r=>codes.has(r.code)&&r.type==='trade'&&r.confirmedDate&&
+        ['sell','switchOut'].includes(r.side)&&(r.fullExit||current.some(p=>
+          p.code===r.code&&p.channel===r.channel&&p.quantity===0&&p.date===r.confirmedDate)));
+      const last=Math.max(-1,...exits.map(r=>{
+        if(r.pricingDate)return sessions.indexOf(r.pricingDate)-1;
+        return sessions.indexOf(r.confirmedDate)-(r.code==='588170'?1:2);
+      }));
+      const elapsed=sessions.length-1-last;
+      if(last>=0&&elapsed>=0&&elapsed<=5)return ['watch','实际清仓冷却期内，继续等待新的首次突破。'];
+    }
+    return flags.entry_if_flat?['buy','实际空仓，今日符合一次买入条件，请核对可用资金。']:
+      ['watch','实际空仓，等待新的入场条件。'];
+  }
+  if(typeof module!=='undefined')module.exports={estimate,fifo,rate,sectorAdvice};
   if(typeof document==='undefined')return;
   const el=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n;};
   function render(records,positions,pending=[]){
@@ -67,9 +94,9 @@
     let expected=clock.slice(11,16)>='15:00'?today:tradeDay(today,-1);
     for(let i=0;i<15&&open(expected)===false;i++)expected=tradeDay(expected,-1);
     const timely=d=>open(expected)===true&&d>=expected&&d<=today;
+    const raw=localStorage.getItem('xingxun_personal_v1');
+    const ledger=raw?JSON.parse(raw):{};
     if(!records){
-      const raw=localStorage.getItem('xingxun_personal_v1');
-      const ledger=raw?JSON.parse(raw):{};
       records=ledger.records||[];
       pending=(ledger.unpostedObservations||[]).filter(r=>r.side==='sell'&&r.status?.startsWith('在途赎回'));
       const saved=JSON.parse(localStorage.getItem('xingxun_personal_v1_unit_nav')||'{}');
@@ -81,6 +108,16 @@
       };
       positions=window.PersonalLedger.tracking(records,quotes).positions;
     }
+    const inFlight=(ledger.unpostedObservations||[]).filter(r=>/在途|待确认|未到账|待到账/.test(r.status||''));
+    for(const node of document.querySelectorAll('[data-sector-account]')){
+      const card=node.closest('.market-card');
+      const valid=card.dataset.invalid!=='1'&&timely(card.dataset.marketDate);
+      const [status,message]=valid?sectorAdvice(JSON.parse(node.dataset.sectorAccount),records,positions,[...pending,...inFlight]):[null,''];
+      node.textContent=message;
+      node.hidden=!message;
+      card.dataset.accountEvent=status||'';
+    }
+    window.refreshMarketSummary?.();
     const costs=document.getElementById('holdingCosts');
     if(costs){
       costs.replaceChildren();

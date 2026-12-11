@@ -4,9 +4,11 @@ from datetime import datetime, timedelta, timezone
 from html import escape
 from pathlib import Path
 import json
+import math
 import re
 import pandas as pd
 import requests
+from sector_timing_strategy import SPECS as TIMING_SPECS, RELEASE as TIMING, ASOF as TIMING_ASOF, state as timing_state, summary as timing_summary
 
 ROOT = Path(__file__).resolve().parent
 RELEASE = ROOT / 'monitor_release'
@@ -21,7 +23,7 @@ def read(path, default):
     return json.loads(path.read_text(encoding='utf8')) if path.exists() else default
 
 def get_rows(code, since, today):
-    if code in ('515880','561380'):
+    if code in ('588170','515880','561380'):
         symbol='sh'+code
         response=requests.get('https://web.ifzq.gtimg.cn/appstock/app/fqkline/get',params={'param':f'{symbol},day,{since},{today},640,qfq'},timeout=18)
         response.raise_for_status()
@@ -84,6 +86,7 @@ def current_terms(code,day):
 
 def snapshot(out,refresh):
     seed=read(RELEASE/'seed.json',{})
+    seed['588170']=[[TIMING_ASOF, TIMING_SPECS['588170']['asof_snapshot']['signal_close']]]
     path=Path(out)/'monitor_snapshot.json'
     prior=read(path,{})
     dates=prior.get('updates',{})
@@ -99,6 +102,7 @@ def snapshot(out,refresh):
             if not rows: raise ValueError('无新增可核对行情')
             for row in rows:
                 if not 0<float(row[1]) or row[0]>today:raise ValueError('行情无效')
+                if code in TIMING_SPECS and not math.isfinite(float(row[1])):raise ValueError('行情无效')
             return sorted({r[0]:r for r in existing+rows}.values())
         except Exception as exc:
             errors[code]=type(exc).__name__
@@ -113,16 +117,18 @@ def snapshot(out,refresh):
                 if found:access[c]=found
                 else:errors['terms_'+c]='当天销售状态待核实'
     histories={c:sorted({r[0]:r for r in rows+dates.get(c,[])}.values()) for c,rows in seed.items()}
-    calendar={r[0] for r in histories['515880']}
-    history=[r for r in histories['004433'] if r[0] in calendar]
-    states={c:band(history if c=='004433' else histories[c],c=='004433') for c in ('004433','515880','561380','932056')}
+    from data_fetcher import _expected_latest_trade_date
+    expected=_expected_latest_trade_date(now).isoformat()
+    active_errors=errors if refresh else prior.get('errors',{})
+    states={c:band(histories[c]) for c in ('561380','932056')}
+    states.update({c:timing_state(c,dates,expected,active_errors) for c in TIMING_SPECS})
     journal=prior.get('journal',[])
     if refresh:
-        for c in ('515880','004433'):
+        for c,spec in TIMING_SPECS.items():
             s=states[c]
-            if c in errors or s['day']<'2026-12-02' or (now.date()-pd.Timestamp(s['day']).date()).days>1:continue
-            if not any(j['code']==c and j['day']==s['day'] for j in journal):
-                journal.append(dict(code=c,version=VERSION,observed=now.isoformat(),**s))
+            if not s['valid'] or s['day'] < TIMING['active_from']:continue
+            if not any(j['code']==c and j['day']==s['day'] and j['version']==spec['selected'] for j in journal):
+                journal.append(dict(code=c,version=spec['selected'],observed=now.isoformat(),**s))
     result=dict(access=access,exitPrices=[r[:2] for r in histories['000051'][-750:]],updates=dates,latest={c:r[-1] for c,r in histories.items()},states=states,journal=journal,errors=errors if refresh else prior.get('errors',{}))
     tmp=path.with_suffix('.tmp')
     tmp.write_text(json.dumps(result,ensure_ascii=False,allow_nan=False),encoding='utf8')
@@ -136,10 +142,10 @@ def table(headers,rows):
 def research_details():
     parts=[]
     for name in ASSETS:
-        rows=[r for r in RESEARCH['experiments'] if r['asset']==name]
+        rows=[r for r in [*TIMING['experiments'],*RESEARCH['experiments']] if r['asset']==name]
         if not rows:continue
-        parts.append('<details><summary>'+escape(name)+'</summary>'+table(['年','规则','开始','截止','投入年化%','净盈亏元','最大回撤%','峰值本金元','利用率%','买/卖','预算收益%'],(
-            [r['window'],r['rule'],r['start'],r['end'],round(r['annual'],2) if r['annual'] is not None else None,round(r['pnl'],2),round(r['drawdown'],2) if r['drawdown'] is not None else None,round(r['capital'],2),round(r['utilization'],2),f"{r['buys']}/{r['sells']}",round(r['pnl']/20,3)] for r in rows))+'</details>')
+        parts.append('<details><summary>'+escape(name)+'</summary>'+table(['年','来源','规则','开始','截止','投入年化%','净盈亏元','最大回撤%','峰值本金元','利用率%','买/卖','预算收益%'],(
+            [r['window'],r['source'],r['rule'],r['start'],r['end'],round(r['annual'],2) if r['annual'] is not None else None,round(r['pnl'],2),round(r['drawdown'],2) if r['drawdown'] is not None else None,round(r['capital'],2),round(r['utilization'],2),f"{r['buys']}/{r['sells']}",round(r['pnl']/20,3)] for r in rows))+'</details>')
     for title,key in [('胜率、持仓周期与组合回撤','supplement'),('相关性与错峰','correlations')]:
         lines=RESEARCH[key].splitlines();body=[]
         while lines:
@@ -150,7 +156,7 @@ def research_details():
                 body.append(table(line.strip('|').split('|'),[r.strip('|').split('|') for r in rows[1:]]))
             elif line.strip():body.append('<p>'+escape(line.strip('# '))+'</p>')
         parts.append('<details><summary>'+title+'</summary>'+''.join(body)+'</details>')
-    return '<section class="card"><h2>正式监测 · 研究复核</h2><p>原 Test 2026-12-02.2 研究行情截至12月1日；中证500趋势策略回测截至12月9日。历史模拟，新增策略等待前瞻验证。科创50新版于2026年12月8日启用，补充复核及相关性沿用原研究。<a href="https://tammyuuuu.github.io/MagicCycle/monitor_snapshot.json">查看前瞻信号记录（journal）</a></p><p>中证500趋势策略采用12月9日锁定回测，每轮一次买入，单次以2000元预算为上限。其余策略每笔10元，预算2000元。投入年化以净现金占用峰值为本金，含空仓时间；预算收益按盈亏÷2000。短样本期限留空。</p>'+''.join(parts)+'</section>'
+    return '<section class="card"><h2>正式监测 · 研究复核</h2><p>原 Test 2026-12-02.2 研究行情截至12月1日；中证500趋势策略回测截至12月9日。历史模拟，新增策略等待前瞻验证。科创50新版于2026年12月8日启用，补充复核及相关性沿用原研究。<a href="https://tammyuuuu.github.io/MagicCycle/monitor_snapshot.json">查看前瞻信号记录（journal）</a></p><p>中证500趋势策略采用12月9日锁定回测，每轮一次买入，单次以2000元预算为上限。三项行业新策略采用12月10日锁定回测，每轮一次买入；半导体的近3年、近5年为950125指数代理。原研究每笔10元，预算2000元。投入年化以净现金占用峰值为本金，含空仓时间；预算收益按盈亏÷2000。短样本期限留空。</p>'+''.join(parts)+'</section>'
 
 def product_info(a,data):
     c=a['otc'];row=data['latest'].get(c)
@@ -171,6 +177,9 @@ def sector_summaries(data):
         a=ASSETS[name]
         code=a['otc'] if name=='有色金属' else a['exchange_etf'] or '932056'
         state=data['states'][code]
+        if code in TIMING_SPECS:
+            rows.append(timing_summary(code,state))
+            continue
         observe=name in ('海洋经济','电网设备')
         event=state['event']
         invalid=code in data['errors']
@@ -190,7 +199,19 @@ def additions(data):
 def loaded(directory=None):
     folder=Path(directory or ROOT/'docs')
     data=read(folder/'monitor_snapshot.json',None)
-    if data:return {**data,'display':read(folder/'display_quotes.json',{})}
+    if data:
+        states=data['states']
+        from data_fetcher import _expected_latest_trade_date
+        expected=_expected_latest_trade_date(datetime.now(ZONE)).isoformat()
+        if any('raw_entry' not in states.get(code,{}) for code in TIMING_SPECS):
+            states.update({c:timing_state(c,data.get('updates',{}),expected,data['errors']) for c in TIMING_SPECS})
+        else:
+            for code in TIMING_SPECS:
+                if states[code]['day']!=expected:
+                    states[code]['valid']=False
+        return {**data,'display':read(folder/'display_quotes.json',{})}
     # Local previews can use the pinned public observations without network access.
     seed=read(RELEASE/'seed.json',{})
-    return dict(exitPrices=[r[:2] for r in seed['000051'][-750:]],latest={c:r[-1] for c,r in seed.items()},states={c:band(seed[c],c=='004433') for c in ('004433','515880','561380','932056')},errors={},journal=[])
+    states={c:band(seed[c]) for c in ('561380','932056')}
+    states.update({c:timing_state(c,{},TIMING_ASOF,{}) for c in TIMING_SPECS})
+    return dict(exitPrices=[r[:2] for r in seed['000051'][-750:]],latest={c:r[-1] for c,r in seed.items()},states=states,errors={},journal=[])

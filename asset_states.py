@@ -165,7 +165,8 @@ def render_rail(summary, market=False):
  if summary['asset_type']=='stock_long_term':axis_labels='<b>长期持有策略</b>'
  if summary['asset_type']=='aapl_observe':axis_labels='<b>研究观察</b>'
  if summary['asset_type']=='aapl_add':axis_labels='<b>候选加仓策略</b>'
- recommendation='<b>当前建议：'+escape(active[1] if active else summary['action'])+'</b>'
+ caption='市场条件' if summary.get('details',{}).get('strategy_mode')=='sector_timing' else '当前建议'
+ recommendation='<b>'+caption+'：'+escape(active[1] if active else summary['action'])+'</b>'
  return f'<div class="state-position" style="--current-pos:{current_index/max(1,len(catalog)-1)*100:.1f}%;--axis-color:{colors[current_index]}"><div class="axis-labels">{axis_labels}</div>'+risk_badge+'<div class="axis-scroll"><div class="state-rail">'+buttons+'</div></div><p class="current-reason">'+recommendation+'<span class="recommendation-reason">'+escape(display_reason(summary['reason']))+'</span></p><p class="state-explanation" aria-live="polite"></p></div>'
 
 
@@ -173,6 +174,13 @@ STATE_CATALOG['monitor_band']=[
  ('add','加仓','green','连续持有期间不追加。'),('buy','买入','blue','高于MA16的102%进入，每笔10元。'),
  ('watch','观察','blue','缓冲区保持原状态。'),('reduce','减仓','amber','此规则不分批减仓。'),
  ('exit','退出','red','不高于MA16的98%退出，不等待回本。')]
+
+from sector_timing_strategy import SPECS as TIMING_SPECS, BUY as TIMING_BUY, EXIT as TIMING_EXIT, WATCH as TIMING_WATCH
+
+for code, spec in TIMING_SPECS.items():
+ STATE_CATALOG[spec['selected']]=[('buy','买入','blue',TIMING_BUY[code]),('watch','观察','blue',TIMING_WATCH),
+                                 ('exit','退出','red',TIMING_EXIT[code])]
+
 
 def render_today_categories(contents=None,monitor=None):
  from html import escape
