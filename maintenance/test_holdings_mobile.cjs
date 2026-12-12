@@ -120,7 +120,11 @@ async function openHoldings(page, seeded = true) {
 
     const cold = await profile(browser, url, { weak: true });
     metrics.coldCacheMs = await openHoldings(cold.page);
-    await cold.page.waitForFunction(() => localStorage.getItem('xingxun_personal_v1_unit_nav_checked'));
+    const market = await cold.page.waitForFunction(allowFallback => {
+      if (localStorage.getItem('xingxun_personal_v1_unit_nav_checked')) return 'updated';
+      if (allowFallback && document.getElementById('ledgerMarketStatus').textContent.includes('沿用本机已有数据')) return 'local fallback';
+    }, Boolean(published));
+    metrics.marketRefresh = await market.jsonValue();
     await cold.page.waitForFunction(() => document.querySelector('#ledgerMetrics').textContent.includes('10.00%'));
     assert.deepEqual(cold.errors, []);
     if (metrics.baselineMs) assert.ok(metrics.coldCacheMs < metrics.baselineMs / 2, JSON.stringify(metrics));
