@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-12T09:46:27+08:00",
+  "updated_at": "2026-12-12T10:33:34+08:00",
   "quota_source": "https://qdiilimit.com/",
   "source_type": "第三方公开公告汇总；并非渠道交易确认",
   "rows": [
@@ -96,16 +96,15 @@
       "nav_purchase_status": "限制大额申购",
       "nav_redeem_status": "开放赎回",
       "nav_state": "近期披露",
-      "terms_error": "HTTPSConnectionPool(host='fundf10.eastmoney.com', port=443): Read timed out. (read timeout=10)",
-      "purchase_status": "限制大额申购",
       "management_pct": 0.5,
       "custody_pct": 0.1,
       "service_pct": 0.2,
+      "purchase_status": "限制大额申购",
       "subscription_pct": 0.0,
       "subscription_basis": "---",
       "subscription_channel": "天天基金页面参考",
       "terms_source": "https://fundf10.eastmoney.com/jjfl_022525.html",
-      "terms_as_of": "2026-12-11"
+      "terms_as_of": "2026-12-12"
     },
     {
       "code": "017641",
