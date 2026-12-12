@@ -30,6 +30,11 @@ const content = new Map();
 const server = http.createServer((req, res) => {
   const relative = new URL(req.url, 'http://localhost').pathname.slice('/MagicCycle/'.length) || 'index.html';
   requests.set(relative, (requests.get(relative) || 0) + 1);
+  if (failureMode === 'stall-prefetch' && /^(ocr\/|assets\/(account-data|fund-names|research|strategy-lab)\.)/.test(relative)) {
+    const timer = setTimeout(() => res.writeHead(503).end(), 60000);
+    res.on('close', () => clearTimeout(timer));
+    return;
+  }
   if ((failureMode === 'optional' && /account-data\.|market_nav\.json|ledger-chart\./.test(relative))
     || (failureMode === 'runtime' && script.test('/' + relative))) {
     res.writeHead(503).end();
@@ -151,9 +156,10 @@ async function openHoldings(page, seeded = true) {
       await failed.ctx.close();
     }
 
+    if (!published) failureMode = 'stall-prefetch';
     const offline = await profile(browser, url, { sw: 'allow' });
     await openHoldings(offline.page);
-    await offline.page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 90000 });
+    await offline.page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: published ? 90000 : 20000 });
     await offline.ctx.setOffline(true);
     await offline.page.reload({ waitUntil: 'domcontentloaded' });
     metrics.offlineMs = await openHoldings(offline.page);

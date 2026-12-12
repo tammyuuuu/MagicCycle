@@ -1,5 +1,5 @@
 /* Generated release changes whenever exported content changes. */
-const RELEASE = '93043551cc15a7b87acb';
+const RELEASE = '6461b81c96215c49f211';
 let installedFiles=0;
 const CACHE = 'magiccycle-pwa-' + RELEASE;
 const ROOT = new URL('./', self.location.href);
@@ -21,7 +21,9 @@ self.addEventListener('install', event => {
    const heavy=path.startsWith('ocr/')||/^assets\/(account-data|fund-names|research|strategy-lab)\./.test(path);
    (heavy?optional:essential).push(path);
   }
-  async function populate(files,lazyAsset){for(const path of files){
+  async function populate(files,deadline){for(const path of files){
+   const lazyAsset=deadline!==undefined;
+   if(lazyAsset&&Date.now()>=deadline)return;
    const request=new Request(new URL(path,ROOT),{cache:'reload'});
    let response;
    // Keep existing offline resources whenever their release hashes still match.
@@ -33,8 +35,10 @@ self.addEventListener('install', event => {
     const url=new URL(request.url);url.searchParams.set('release',RELEASE);
     const immutable=lazyAsset||/^assets\/[\w-]+\.[a-f0-9]{16}\.js$/.test(path);
     for(const source of immutable?[request.url,url.href]:[url.href,request.url]){
+     const remaining=lazyAsset?deadline-Date.now():60000;
+     if(remaining<=0)break;
      const abort=new AbortController();
-     const timer=setTimeout(()=>abort.abort(),lazyAsset?5000:60000);
+     const timer=setTimeout(()=>abort.abort(),Math.min(remaining,lazyAsset?5000:60000));
      try{
       const result=await fetch(source,{signal:abort.signal,cache:source===url.href?'no-store':'default'});
       if(result.ok&&await matches(result,manifest.hashes[path])){response=result;break;}
@@ -48,11 +52,15 @@ self.addEventListener('install', event => {
    await cache.put(request,response);installedFiles++;
   }}
   try{
-   const core=essential.values(),jobs=await Promise.allSettled([populate(core,false),populate(core,false)]);
+   const core=essential.values(),jobs=await Promise.allSettled([populate(core),populate(core)]);
    for(const job of jobs)if(job.status==='rejected')throw job.reason;
    const connection=self.navigator.connection;
-   if(!connection?.saveData&&!['slow-2g','2g'].includes(connection?.effectiveType))
-    await populate(optional.values(),true);
+   if(!connection?.saveData&&!['slow-2g','2g','3g'].includes(connection?.effectiveType)){
+    // Preload for offline use within a shared budget. A slow optional response
+    // must not prevent the verified shell and ledger from going offline.
+    const extras=optional.values(),deadline=Date.now()+10000;
+    await Promise.allSettled([populate(extras,deadline),populate(extras,deadline)]);
+   }
   }
   catch(error){await caches.delete(CACHE);throw error;}
   // Updates wait for the user's refresh action; first install activates normally.
