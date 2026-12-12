@@ -1,6 +1,6 @@
 <section id="invest-plan" class="workspace page-section hidden personal">
  <div class="card holdings-hero"><div class="ledger-head"><h2 class="card-title">我的持仓</h2><button id="ledgerSettings" class="ledger-icon" aria-label="持仓设置" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 3-.7 2.2-2 .9-2.1-.6-2 3.4 1.6 1.7v2.8L3.2 15l2 3.4 2.1-.5 2 .9.7 2.2h4l.7-2.2 2-.9 2.1.5 2-3.4-1.6-1.6v-2.8l1.6-1.7-2-3.4-2.1.6-2-.9L14 3z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
- <div id="ledgerMetrics" class="ledger-metrics"></div><div class="hero-actions"><small id="holdingsScope"></small>
+ <div id="ledgerLoadStatus" role="status"></div><div id="ledgerMetrics" class="ledger-metrics"></div><div class="hero-actions"><small><span id="holdingsScope"></span><span id="ledgerMarketStatus" role="status"></span></small>
  <button type="button" class="scan-button" onclick="document.getElementById('ledgerShots').click()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V5a2 2 0 0 1 2-2h4m6 0h4a2 2 0 0 1 2 2v4m0 6v4a2 2 0 0 1-2 2h-4m-6 0H5a2 2 0 0 1-2-2v-4M7 12h10"/></svg>识别截图</button></div>
  <input id="ledgerShots" type="file" accept="image/*" multiple hidden>
  <input id="ledgerFile" type="file" accept=".json,application/json" hidden>

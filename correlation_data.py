@@ -65,12 +65,15 @@ def static_investment_scripts(access_snapshot, output_dir):
         'window.WORKSPACE_DATA='+_script_json(light)+';',
         'window.FUND_ACCESS_MONITOR='+_script_json(access_snapshot)+';']+
         [(ROOT/f).read_text(encoding='utf8') for f in ['strategy_labels.js','dynamic_allocation.js','personal_signals.js','purchase_monitor.js','personal_ledger.js','monitor_positions.js']])
-    account['fund_names']=json.loads((ROOT/'workspace_data/public_fund_names.json').read_text(encoding='utf8'))['names']
-    data=bundle('account-data','window.WORKSPACE_DATA='+_script_json(account)+';\nwindow.ACCOUNT_NAV_SNAPSHOT='+_script_json(quotes)+';\nif(window.XINGXUN_RESEARCH_RUNS)for(const s of window.WORKSPACE_DATA.research.strategies)Object.assign(s,window.XINGXUN_RESEARCH_RUNS[s.id]||{});')
-    runtime=bundle('workspace','\n'.join((ROOT/f).read_text(encoding='utf8') for f in ['ledger_chart.js','ledger_ui.js','ledger_ocr.js']))
+    names=json.loads((ROOT/'workspace_data/public_fund_names.json').read_text(encoding='utf8'))['names']
+    names_url=bundle('fund-names','window.WORKSPACE_DATA.fund_names='+_script_json(names)+';')
+    data=bundle('account-data','window.WORKSPACE_DATA.funds='+_script_json(account['funds'])+';\nwindow.ACCOUNT_NAV_SNAPSHOT='+_script_json(quotes)+';')
+    runtime=bundle('workspace','\n'.join((ROOT/f).read_text(encoding='utf8') for f in ['ledger_ui.js','ledger_ocr.js']))
+    chart=bundle('ledger-chart',(ROOT/'ledger_chart.js').read_text(encoding='utf8'))
+    worker=bundle('ledger-worker','\n'.join((ROOT/f).read_text(encoding='utf8') for f in ['personal_ledger.js','ledger_worker.js']))
     research=bundle('research','(()=>{const runs='+_script_json(runs)+';window.XINGXUN_RESEARCH_RUNS=runs;for(const s of window.WORKSPACE_DATA.research.strategies)Object.assign(s,runs[s.id]||{runs:[]});})();')
     lab=bundle('strategy-lab',(ROOT/'strategy_lab.js').read_text(encoding='utf8'))
     core_url=bundle('today',core)
-    loader=bundle('loader','window.XINGXUN_ASSETS='+_script_json(dict(data=data,runtime=runtime,research=research,lab=lab))+';\n'+(ROOT/'static_loader.js').read_text(encoding='utf8'))
-    urls=[core_url,loader,data,runtime,research,lab]
+    loader=bundle('loader','window.XINGXUN_ASSETS='+_script_json(dict(data=data,names=names_url,runtime=runtime,chart=chart,worker=worker,research=research,lab=lab))+';\n'+(ROOT/'static_loader.js').read_text(encoding='utf8'))
+    urls=[core_url,loader,runtime,worker,chart,data,names_url,research,lab]
     return ''.join(f'<script src="{url}" defer></script>' for url in [core_url,loader]),urls

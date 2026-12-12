@@ -1,5 +1,5 @@
 /* Generated release changes whenever exported content changes. */
-const RELEASE = 'def5ff168e0899667b14';
+const RELEASE = '93043551cc15a7b87acb';
 let installedFiles=0;
 const CACHE = 'magiccycle-pwa-' + RELEASE;
 const ROOT = new URL('./', self.location.href);
@@ -16,8 +16,12 @@ self.addEventListener('install', event => {
    const bytes=await response.clone().arrayBuffer();
    return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('')===hash;
   }
-  const files=manifest.files.values();
-  async function populate(){for(const path of files){
+  const essential=[],optional=[];
+  for(const path of manifest.files){
+   const heavy=path.startsWith('ocr/')||/^assets\/(account-data|fund-names|research|strategy-lab)\./.test(path);
+   (heavy?optional:essential).push(path);
+  }
+  async function populate(files,lazyAsset){for(const path of files){
    const request=new Request(new URL(path,ROOT),{cache:'reload'});
    let response;
    // Keep existing offline resources whenever their release hashes still match.
@@ -27,7 +31,6 @@ self.addEventListener('install', event => {
    }
    if(!response){
     const url=new URL(request.url);url.searchParams.set('release',RELEASE);
-    const lazyAsset=path.startsWith('ocr/')||/^assets\/(account-data|workspace|research|strategy-lab)\./.test(path);
     const immutable=lazyAsset||/^assets\/[\w-]+\.[a-f0-9]{16}\.js$/.test(path);
     for(const source of immutable?[request.url,url.href]:[url.href,request.url]){
      const abort=new AbortController();
@@ -44,8 +47,13 @@ self.addEventListener('install', event => {
    }
    await cache.put(request,response);installedFiles++;
   }}
-  try{const jobs=await Promise.allSettled([populate(),populate()]);
-   for(const job of jobs)if(job.status==='rejected')throw job.reason;}
+  try{
+   const core=essential.values(),jobs=await Promise.allSettled([populate(core,false),populate(core,false)]);
+   for(const job of jobs)if(job.status==='rejected')throw job.reason;
+   const connection=self.navigator.connection;
+   if(!connection?.saveData&&!['slow-2g','2g'].includes(connection?.effectiveType))
+    await populate(optional.values(),true);
+  }
   catch(error){await caches.delete(CACHE);throw error;}
   // Updates wait for the user's refresh action; first install activates normally.
  })());

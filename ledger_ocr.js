@@ -605,6 +605,7 @@
     }
     box.querySelector('[data-close]').onclick=()=>{close();$('ledgerPreview').hidden=true;};
     box.querySelector('[data-retry]').onclick=()=>scan(files);
+    const publicNames=window.XingxunAssets?.names().catch(()=>{});
     try{
       engine=await openEngine('chi_sim',signal,show);
       const pages=[];
@@ -633,6 +634,9 @@
             return engine.recognize(crop,'截图 '+(i+1)+' / '+files.length+' · 金额校验');
           });
         }finally{if(canvas)canvas.width=canvas.height=1;}
+      }
+      if(publicNames&&!window.WORKSPACE_DATA?.fund_names){
+        await Promise.race([publicNames,new Promise(resolve=>setTimeout(resolve,1000))]);
       }
       if(signal.aborted)return;
       const account=window.XingxunWorkspace.load().records;

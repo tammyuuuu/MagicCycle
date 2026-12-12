@@ -661,5 +661,6 @@
   const api={reviewAdditions,noteFields,empty,merge,key,history,accountHistories,realizedHistory,estimatedPeriods,tracking,trackingCurve,profitCurves,snapshotDifferences,positions,closedPnl,coveredPnl,validate,label,validDate};
   if(typeof module!=='undefined')module.exports=api;
   if(typeof window!=='undefined')window.PersonalLedger=api;
+  else if(typeof self!=='undefined')self.PersonalLedger=api;
 })();
 

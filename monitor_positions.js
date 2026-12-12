@@ -84,7 +84,7 @@
   if(typeof module!=='undefined')module.exports={estimate,fifo,rate,sectorAdvice};
   if(typeof document==='undefined')return;
   const el=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n;};
-  function render(records,positions,pending=[]){
+  function render(records,positions,pending=[],observations){
     const box=document.querySelector('#exitPositions'),config=document.querySelector('#monitor-public');
     if(!box||!config)return;
     const data=JSON.parse(config.textContent);
@@ -94,11 +94,12 @@
     let expected=clock.slice(11,16)>='15:00'?today:tradeDay(today,-1);
     for(let i=0;i<15&&open(expected)===false;i++)expected=tradeDay(expected,-1);
     const timely=d=>open(expected)===true&&d>=expected&&d<=today;
-    const raw=localStorage.getItem('xingxun_personal_v1');
-    const ledger=raw?JSON.parse(raw):{};
     if(!records){
+      const raw=localStorage.getItem('xingxun_personal_v1');
+      const ledger=raw?JSON.parse(raw):{};
+      observations=ledger.unpostedObservations||[];
       records=ledger.records||[];
-      pending=(ledger.unpostedObservations||[]).filter(r=>r.side==='sell'&&r.status?.startsWith('在途赎回'));
+      pending=observations.filter(r=>r.side==='sell'&&r.status?.startsWith('在途赎回'));
       const saved=JSON.parse(localStorage.getItem('xingxun_personal_v1_unit_nav')||'{}');
       const quotes=c=>{
         const map=new Map([...(data.exitNav?.[c]||[]),...(saved[c]||[])]);
@@ -108,7 +109,7 @@
       };
       positions=window.PersonalLedger.tracking(records,quotes).positions;
     }
-    const inFlight=(ledger.unpostedObservations||[]).filter(r=>/在途|待确认|未到账|待到账/.test(r.status||''));
+    const inFlight=(observations||[]).filter(r=>/在途|待确认|未到账|待到账/.test(r.status||''));
     for(const node of document.querySelectorAll('[data-sector-account]')){
       const card=node.closest('.market-card');
       const valid=card.dataset.invalid!=='1'&&timely(card.dataset.marketDate);
@@ -240,5 +241,7 @@
   }
   window.renderPersonalMonitor=(...args)=>{try{render(...args);}catch(e){const tab=document.querySelector('[data-category="exit"]');if(tab)tab.hidden=false;const b=document.querySelector('#exitPositions');if(b)b.textContent='本机账本暂不可用，请在我的持仓核对。';}};
   window.addEventListener('storage',()=>window.renderPersonalMonitor());
-  document.addEventListener('DOMContentLoaded',()=>window.renderPersonalMonitor());
+  document.addEventListener('DOMContentLoaded',()=>requestAnimationFrame(()=>setTimeout(()=>{
+    if(!window.XingxunLoader||window.XingxunLoader.selected==='today')window.renderPersonalMonitor();
+  },0)));
 })();

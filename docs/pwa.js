@@ -38,6 +38,6 @@
    setInterval(()=>{if(document.visibilityState==='visible')check();},60000);
   }catch{}
  }
- // This script is deferred: the shell is parsed, so start offline preparation now.
- start();
+ // Let the visible page paint before offline preparation competes for bandwidth.
+ requestAnimationFrame(()=>setTimeout(start,0));
 })();
