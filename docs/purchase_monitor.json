@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-17T23:51:47+08:00",
+  "updated_at": "2026-12-18T23:13:31+08:00",
   "quota_source": "https://qdiilimit.com/",
   "source_type": "第三方公开公告汇总；并非渠道交易确认",
   "rows": [
@@ -17,12 +17,12 @@
         "retail_limit": "无代销",
         "direct_limit": "200",
         "notice": "仅直销·无代销渠道 直销 2026-07-20",
-        "source_date": "2026-12-17"
+        "source_date": "2026-12-18"
       },
       "quota_state": "当日公开额度，未登录渠道确认",
       "nav_source": "https://fundf10.eastmoney.com/jjjz_021000.html",
-      "nav_date": "2026-12-16",
-      "unit_nav": 2.0286,
+      "nav_date": "2026-12-17",
+      "unit_nav": 2.1137,
       "income_per_10000": null,
       "yield_7d_pct": null,
       "nav_purchase_status": "限制大额申购",
@@ -36,7 +36,7 @@
       "subscription_basis": "---",
       "subscription_channel": "天天基金页面参考",
       "terms_source": "https://fundf10.eastmoney.com/jjfl_021000.html",
-      "terms_as_of": "2026-12-17"
+      "terms_as_of": "2026-12-18"
     },
     {
       "code": "019441",
@@ -51,12 +51,12 @@
         "retail_limit": "5",
         "direct_limit": "5",
         "notice": "代销 2026-12-11 直销 2026-12-11",
-        "source_date": "2026-12-17"
+        "source_date": "2026-12-18"
       },
       "quota_state": "当日公开额度，未登录渠道确认",
       "nav_source": "https://fundf10.eastmoney.com/jjjz_019441.html",
-      "nav_date": "2026-12-16",
-      "unit_nav": 1.4981,
+      "nav_date": "2026-12-17",
+      "unit_nav": 1.5607,
       "income_per_10000": null,
       "yield_7d_pct": null,
       "nav_purchase_status": "限制大额申购",
@@ -70,7 +70,7 @@
       "subscription_basis": "小于100万元",
       "subscription_channel": "天天基金页面参考",
       "terms_source": "https://fundf10.eastmoney.com/jjfl_019441.html",
-      "terms_as_of": "2026-12-17"
+      "terms_as_of": "2026-12-18"
     },
     {
       "code": "022525",
@@ -85,12 +85,12 @@
         "retail_limit": "100",
         "direct_limit": "无直销",
         "notice": "代销 2026-09-01 仅代销·无直销渠道",
-        "source_date": "2026-12-17"
+        "source_date": "2026-12-18"
       },
       "quota_state": "当日公开额度，未登录渠道确认",
       "nav_source": "https://fundf10.eastmoney.com/jjjz_022525.html",
-      "nav_date": "2026-12-16",
-      "unit_nav": 1.7833,
+      "nav_date": "2026-12-17",
+      "unit_nav": 1.8577,
       "income_per_10000": null,
       "yield_7d_pct": null,
       "nav_purchase_status": "限制大额申购",
@@ -104,7 +104,7 @@
       "subscription_basis": "---",
       "subscription_channel": "天天基金页面参考",
       "terms_source": "https://fundf10.eastmoney.com/jjfl_022525.html",
-      "terms_as_of": "2026-12-17"
+      "terms_as_of": "2026-12-18"
     },
     {
       "code": "017641",
@@ -116,15 +116,15 @@
       "product_url": "https://ecmob.cifm.com/lcsm/mall/fundDetail?product_code=017641",
       "note": "被动指数；另计申购费",
       "quota": {
-        "retail_limit": "10",
+        "retail_limit": "1",
         "direct_limit": "10",
-        "notice": "代销 2026-07-27 直销 2026-07-27",
-        "source_date": "2026-12-17"
+        "notice": "代销 2026-12-18 直销 2026-07-27",
+        "source_date": "2026-12-18"
       },
       "quota_state": "当日公开额度，未登录渠道确认",
       "nav_source": "https://fundf10.eastmoney.com/jjjz_017641.html",
-      "nav_date": "2026-12-16",
-      "unit_nav": 1.5489,
+      "nav_date": "2026-12-17",
+      "unit_nav": 1.5934,
       "income_per_10000": null,
       "yield_7d_pct": null,
       "nav_purchase_status": "限制大额申购",
@@ -138,7 +138,7 @@
       "subscription_basis": "小于50万元",
       "subscription_channel": "天天基金页面参考",
       "terms_source": "https://fundf10.eastmoney.com/jjfl_017641.html",
-      "terms_as_of": "2026-12-17"
+      "terms_as_of": "2026-12-18"
     },
     {
       "code": "022523",
@@ -153,12 +153,12 @@
         "retail_limit": "100",
         "direct_limit": "无直销",
         "notice": "代销 2026-09-01 仅代销·无直销渠道",
-        "source_date": "2026-12-17"
+        "source_date": "2026-12-18"
       },
       "quota_state": "当日公开额度，未登录渠道确认",
       "nav_source": "https://fundf10.eastmoney.com/jjjz_022523.html",
-      "nav_date": "2026-12-16",
-      "unit_nav": 2.0022,
+      "nav_date": "2026-12-17",
+      "unit_nav": 2.0651,
       "income_per_10000": null,
       "yield_7d_pct": null,
       "nav_purchase_status": "限制大额申购",
@@ -172,7 +172,7 @@
       "subscription_basis": "---",
       "subscription_channel": "天天基金页面参考",
       "terms_source": "https://fundf10.eastmoney.com/jjfl_022523.html",
-      "terms_as_of": "2026-12-17"
+      "terms_as_of": "2026-12-18"
     },
     {
       "code": "006484",
@@ -185,8 +185,8 @@
       "quota": null,
       "quota_state": "未取得当日额度，不判断可买",
       "nav_source": "https://fundf10.eastmoney.com/jjjz_006484.html",
-      "nav_date": "2026-12-17",
-      "unit_nav": 1.0654,
+      "nav_date": "2026-12-18",
+      "unit_nav": 1.0647,
       "income_per_10000": null,
       "yield_7d_pct": null,
       "nav_purchase_status": "限制大额申购",
@@ -204,12 +204,12 @@
         "retail_limit": "暂停",
         "direct_limit": "暂停",
         "notice": "代销 2026-03-19 直销 2026-03-19",
-        "source_date": "2026-12-17"
+        "source_date": "2026-12-18"
       },
       "quota_state": "当日公开额度，未登录渠道确认",
       "nav_source": "https://fundf10.eastmoney.com/jjjz_161130.html",
-      "nav_date": "2026-12-16",
-      "unit_nav": 3.9556,
+      "nav_date": "2026-12-17",
+      "unit_nav": 4.1217,
       "income_per_10000": null,
       "yield_7d_pct": null,
       "nav_purchase_status": "暂停申购",
@@ -223,7 +223,7 @@
       "subscription_basis": "小于100万元",
       "subscription_channel": "天天基金页面参考",
       "terms_source": "https://fundf10.eastmoney.com/jjfl_161130.html",
-      "terms_as_of": "2026-12-17"
+      "terms_as_of": "2026-12-18"
     },
     {
       "code": "050025",
@@ -236,12 +236,12 @@
         "retail_limit": "暂停",
         "direct_limit": "暂停",
         "notice": "代销 2026-05-08 直销 2026-05-08",
-        "source_date": "2026-12-17"
+        "source_date": "2026-12-18"
       },
       "quota_state": "当日公开额度，未登录渠道确认",
       "nav_source": "https://fundf10.eastmoney.com/jjjz_050025.html",
-      "nav_date": "2026-12-16",
-      "unit_nav": 5.063,
+      "nav_date": "2026-12-17",
+      "unit_nav": 5.2196,
       "income_per_10000": null,
       "yield_7d_pct": null,
       "nav_purchase_status": "暂停申购",
@@ -255,14 +255,9 @@
       "subscription_basis": "小于50万元",
       "subscription_channel": "天天基金页面参考",
       "terms_source": "https://fundf10.eastmoney.com/jjfl_050025.html",
-      "terms_as_of": "2026-12-17"
+      "terms_as_of": "2026-12-18"
     }
   ],
-  "future_alerts": [
-    "2026-12-18 公告：摩根纳斯达克100指数(QDII)人民币A，代销限额由10元调整为1元，2026-12-18 生效",
-    "2026-12-18 公告：摩根纳斯达克100指数(QDII)人民币C，代销限额由10元调整为1元，2026-12-18 生效",
-    "2026-12-18 公告：摩根标普500指数(QDII)人民币A，代销限额由10元调整为1元，2026-12-18 生效",
-    "2026-12-18 公告：摩根标普500指数(QDII)人民币C，代销限额由10元调整为1元，2026-12-18 生效"
-  ],
+  "future_alerts": [],
   "errors": []
 }
