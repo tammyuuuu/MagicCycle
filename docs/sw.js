@@ -1,5 +1,5 @@
 /* Generated release changes whenever exported content changes. */
-const RELEASE = 'ffcd9eafd255dea4c9d7';
+const RELEASE = '4cb3912f6a519316de9b';
 let installedFiles=0;
 const CACHE = 'magiccycle-pwa-' + RELEASE;
 const ROOT = new URL('./', self.location.href);
