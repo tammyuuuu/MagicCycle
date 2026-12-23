@@ -1007,9 +1007,9 @@
       "exit_if_held": true,
       "new_buy_event": false,
       "new_exit_event": false,
-      "target_exposure": 1,
-      "theory_day": "2026-12-22",
-      "simulated_cooldown": 0,
+      "target_exposure": 0,
+      "theory_day": "2026-12-23",
+      "simulated_cooldown": 5,
       "actual_cooldown": 0,
       "sessions": [
         "2026-12-14",
