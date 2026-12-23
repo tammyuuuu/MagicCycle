@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-23T00:53:21+08:00",
+  "updated_at": "2026-12-23T18:48:39+08:00",
   "quota_source": "https://qdiilimit.com/",
   "source_type": "第三方公开公告汇总；并非渠道交易确认",
   "rows": [
@@ -13,8 +13,13 @@
       "fee_pct": 0.66,
       "product_url": "https://www.nffund.com/new/personal-financing/detail.html?fundCode=021000",
       "note": "被动指数；销售服务费含现行优惠，可能调整",
-      "quota": null,
-      "quota_state": "未取得当日额度，不判断可买",
+      "quota": {
+        "retail_limit": "无代销",
+        "direct_limit": "200",
+        "notice": "仅直销·无代销渠道 直销 2026-07-20",
+        "source_date": "2026-12-23"
+      },
+      "quota_state": "当日公开额度，未登录渠道确认",
       "nav_source": "https://fundf10.eastmoney.com/jjjz_021000.html",
       "nav_date": "2026-12-21",
       "unit_nav": 2.1493,
@@ -42,8 +47,13 @@
       "fee_pct": 0.65,
       "product_url": "https://www.wjasset.com/products/qdii/019441/",
       "note": "被动指数；另计申购费，A/C额度合并",
-      "quota": null,
-      "quota_state": "未取得当日额度，不判断可买",
+      "quota": {
+        "retail_limit": "5",
+        "direct_limit": "5",
+        "notice": "代销 2026-12-11 直销 2026-12-11",
+        "source_date": "2026-12-23"
+      },
+      "quota_state": "当日公开额度，未登录渠道确认",
       "nav_source": "https://fundf10.eastmoney.com/jjjz_019441.html",
       "nav_date": "2026-12-21",
       "unit_nav": 1.5883,
@@ -71,8 +81,13 @@
       "fee_pct": 0.8,
       "product_url": "https://fund.stockstar.com/funds/f10/fundbuy_022525.html",
       "note": "被动指数；未登录代销渠道确认个人可买状态",
-      "quota": null,
-      "quota_state": "未取得当日额度，不判断可买",
+      "quota": {
+        "retail_limit": "100",
+        "direct_limit": "无直销",
+        "notice": "代销 2026-09-01 仅代销·无直销渠道",
+        "source_date": "2026-12-23"
+      },
+      "quota_state": "当日公开额度，未登录渠道确认",
       "nav_source": "https://fundf10.eastmoney.com/jjjz_022525.html",
       "nav_date": "2026-12-21",
       "unit_nav": 1.8929,
@@ -100,8 +115,13 @@
       "fee_pct": 0.65,
       "product_url": "https://ecmob.cifm.com/lcsm/mall/fundDetail?product_code=017641",
       "note": "被动指数；另计申购费",
-      "quota": null,
-      "quota_state": "未取得当日额度，不判断可买",
+      "quota": {
+        "retail_limit": "1",
+        "direct_limit": "10",
+        "notice": "代销 2026-12-18 直销 2026-07-27",
+        "source_date": "2026-12-23"
+      },
+      "quota_state": "当日公开额度，未登录渠道确认",
       "nav_source": "https://fundf10.eastmoney.com/jjjz_017641.html",
       "nav_date": "2026-12-21",
       "unit_nav": 1.623,
@@ -129,8 +149,13 @@
       "fee_pct": 1.05,
       "product_url": "https://www.howbuy.com/fund/info/dtl/0225235315675.htm",
       "note": "主动管理QDII-FOF；另有底层基金费用，不等同纯被动指数",
-      "quota": null,
-      "quota_state": "未取得当日额度，不判断可买",
+      "quota": {
+        "retail_limit": "100",
+        "direct_limit": "无直销",
+        "notice": "代销 2026-09-01 仅代销·无直销渠道",
+        "source_date": "2026-12-23"
+      },
+      "quota_state": "当日公开额度，未登录渠道确认",
       "nav_source": "https://fundf10.eastmoney.com/jjjz_022523.html",
       "nav_date": "2026-12-21",
       "unit_nav": 2.1051,
@@ -175,11 +200,16 @@
       "index": "纳指100",
       "channel": "天天基金等代销",
       "product_url": "https://fundf10.eastmoney.com/jjfl_161130.html",
-      "quota": null,
-      "quota_state": "未取得当日额度，不判断可买",
+      "quota": {
+        "retail_limit": "暂停",
+        "direct_limit": "暂停",
+        "notice": "代销 2026-03-19 直销 2026-03-19",
+        "source_date": "2026-12-23"
+      },
+      "quota_state": "当日公开额度，未登录渠道确认",
       "nav_source": "https://fundf10.eastmoney.com/jjjz_161130.html",
-      "nav_date": "2026-12-21",
-      "unit_nav": 4.1937,
+      "nav_date": "2026-12-22",
+      "unit_nav": 4.1398,
       "income_per_10000": null,
       "yield_7d_pct": null,
       "nav_purchase_status": "暂停申购",
@@ -202,11 +232,16 @@
       "index": "标普500",
       "channel": "天天基金等代销",
       "product_url": "https://fundf10.eastmoney.com/jjfl_050025.html",
-      "quota": null,
-      "quota_state": "未取得当日额度，不判断可买",
+      "quota": {
+        "retail_limit": "暂停",
+        "direct_limit": "暂停",
+        "notice": "代销 2026-05-08 直销 2026-05-08",
+        "source_date": "2026-12-23"
+      },
+      "quota_state": "当日公开额度，未登录渠道确认",
       "nav_source": "https://fundf10.eastmoney.com/jjjz_050025.html",
-      "nav_date": "2026-12-21",
-      "unit_nav": 5.3244,
+      "nav_date": "2026-12-22",
+      "unit_nav": 5.3011,
       "income_per_10000": null,
       "yield_7d_pct": null,
       "nav_purchase_status": "暂停申购",
@@ -224,7 +259,5 @@
     }
   ],
   "future_alerts": [],
-  "errors": [
-    "额度更新失败：额度来源日期2026-12-22不是今天2026-12-23"
-  ]
+  "errors": []
 }
