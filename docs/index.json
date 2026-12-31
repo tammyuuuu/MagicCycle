@@ -4,35 +4,35 @@
     "name": "博时标普500ETF",
     "asset_type": "broad_etf",
     "subtype": "us_equity",
-    "date": "2026-12-30",
-    "status": "buy",
-    "action": "买入",
-    "reason": "长期方向向上，价格高于20日均价且未过热；本期新资金可买入，已有持仓不必重复交易。",
+    "date": "2026-12-31",
+    "status": "watch",
+    "action": "观察",
+    "reason": "价格尚未高于20日均价，先等短期恢复；这一条件本身不要求卖出已有持仓。",
     "risk_level": "normal",
     "metrics": {
-      "price": 2.581,
-      "day_change_pct": -0.73,
+      "price": 2.554,
+      "day_change_pct": -1.05,
       "historical_percentile": null,
-      "drawdown": -7.09,
-      "rsi14": 52.41,
-      "ma5": 2.5942,
-      "ma10": 2.57,
-      "ma20": 2.5576499999999998,
-      "ma60": 2.5991500000000003,
-      "ma120": 2.6165,
-      "ma20_slope": 0.013549999999999507,
-      "volatility": 0.012667420692482789,
-      "atr": 0.03159749854988367,
-      "volume_ratio": 0.702388570968707,
-      "momentum12_pct": 3.86,
-      "ma60_deviation_pct": -0.7
+      "drawdown": -8.06,
+      "rsi14": 47.78,
+      "ma5": 2.5852,
+      "ma10": 2.5736,
+      "ma20": 2.5559,
+      "ma60": 2.5966666666666667,
+      "ma120": 2.617,
+      "ma20_slope": 0.006299999999999528,
+      "volatility": 0.01270405182005212,
+      "atr": 0.03198339151060626,
+      "volume_ratio": 1.3163849836450954,
+      "momentum12_pct": 5.02,
+      "ma60_deviation_pct": -1.64
     },
     "details": {
       "trend": "neutral",
       "position": null,
       "overheated": false,
       "insufficient_history": false,
-      "history_days": 3150,
+      "history_days": 3151,
       "holding": false,
       "holding_return": null,
       "parameters": {
@@ -55,12 +55,12 @@
         "reduce",
         "exit"
       ],
-      "signal_date": "2026-11-30",
+      "signal_date": "2026-12-31",
       "heat_active": false,
       "fresh_add": false,
       "fresh_reduce": false,
-      "new_money_action": "buy",
-      "new_money_fraction": 0.5,
+      "new_money_action": "watch",
+      "new_money_fraction": 0.0,
       "premium_notice": null,
       "strategy_presentation": {
         "title": "长期方向与热度",
@@ -81,31 +81,31 @@
     "decision_basis": [
       [
         "长期方向",
-        "2026-11-30过去12个月涨幅+3.86%，方向向上"
+        "2026-12-31过去12个月涨幅+5.02%，方向向上"
       ],
       [
         "短期热度",
-        "价格较60日均价偏离-0.70%，未处于过热阶段"
+        "价格较60日均价偏离-1.64%，未处于过热阶段"
       ],
       [
         "价格恢复",
-        "价格高于20日均价"
+        "价格尚未高于20日均价"
       ]
     ],
     "decision_conditions": [
       {
         "condition": "长期方向",
-        "result": "2026-11-30过去12个月涨幅+3.86%，方向向上",
+        "result": "2026-12-31过去12个月涨幅+5.02%，方向向上",
         "met": null
       },
       {
         "condition": "短期热度",
-        "result": "价格较60日均价偏离-0.70%，未处于过热阶段",
+        "result": "价格较60日均价偏离-1.64%，未处于过热阶段",
         "met": null
       },
       {
         "condition": "价格恢复",
-        "result": "价格高于20日均价",
+        "result": "价格尚未高于20日均价",
         "met": null
       }
     ]
@@ -115,35 +115,35 @@
     "name": "国泰纳指100ETF",
     "asset_type": "broad_etf",
     "subtype": "us_equity",
-    "date": "2026-12-30",
+    "date": "2026-12-31",
     "status": "buy",
     "action": "买入",
     "reason": "长期方向向上，价格高于20日均价且未过热；本期新资金可买入，已有持仓不必重复交易。",
     "risk_level": "normal",
     "metrics": {
-      "price": 2.207,
-      "day_change_pct": -0.81,
+      "price": 2.181,
+      "day_change_pct": -1.18,
       "historical_percentile": null,
-      "drawdown": -8.04,
-      "rsi14": 54.99,
-      "ma5": 2.2256,
-      "ma10": 2.2017,
-      "ma20": 2.1552000000000002,
-      "ma60": 2.205616666666667,
-      "ma120": 2.2047,
-      "ma20_slope": 0.022299999999999986,
-      "volatility": 0.01730135379306139,
-      "atr": 0.03870643232552122,
-      "volume_ratio": 1.007522464571842,
-      "momentum12_pct": 11.27,
-      "ma60_deviation_pct": 0.06
+      "drawdown": -9.12,
+      "rsi14": 51.01,
+      "ma5": 2.214,
+      "ma10": 2.209,
+      "ma20": 2.1555500000000003,
+      "ma60": 2.2023999999999995,
+      "ma120": 2.2051,
+      "ma20_slope": 0.014350000000000307,
+      "volatility": 0.01730394086150582,
+      "atr": 0.038013115730841124,
+      "volume_ratio": 0.9257536758535213,
+      "momentum12_pct": 14.55,
+      "ma60_deviation_pct": -0.97
     },
     "details": {
-      "trend": "strong",
+      "trend": "neutral",
       "position": null,
       "overheated": false,
       "insufficient_history": false,
-      "history_days": 3314,
+      "history_days": 3315,
       "holding": false,
       "holding_return": null,
       "parameters": {
@@ -166,7 +166,7 @@
         "reduce",
         "exit"
       ],
-      "signal_date": "2026-11-30",
+      "signal_date": "2026-12-31",
       "heat_active": false,
       "fresh_add": false,
       "fresh_reduce": false,
@@ -192,11 +192,11 @@
     "decision_basis": [
       [
         "长期方向",
-        "2026-11-30过去12个月涨幅+11.27%，方向向上"
+        "2026-12-31过去12个月涨幅+14.55%，方向向上"
       ],
       [
         "短期热度",
-        "价格较60日均价偏离+0.06%，未处于过热阶段"
+        "价格较60日均价偏离-0.97%，未处于过热阶段"
       ],
       [
         "价格恢复",
@@ -206,12 +206,12 @@
     "decision_conditions": [
       {
         "condition": "长期方向",
-        "result": "2026-11-30过去12个月涨幅+11.27%，方向向上",
+        "result": "2026-12-31过去12个月涨幅+14.55%，方向向上",
         "met": null
       },
       {
         "condition": "短期热度",
-        "result": "价格较60日均价偏离+0.06%，未处于过热阶段",
+        "result": "价格较60日均价偏离-0.97%，未处于过热阶段",
         "met": null
       },
       {
@@ -226,33 +226,33 @@
     "name": "华夏黄金ETF",
     "asset_type": "macro_asset",
     "subtype": "gold",
-    "date": "2026-12-30",
+    "date": "2026-12-31",
     "status": "watch",
     "action": "半仓",
-    "reason": "Au99.99 收盘 765.53 元/克，上限50%，策略当前半仓（实际模拟仓位48.98%）。下一交易日无买卖提醒。",
+    "reason": "Au99.99 收盘 768.36 元/克，上限50%，策略当前半仓（实际模拟仓位49.07%）。下一交易日无买卖提醒。",
     "risk_level": "normal",
     "metrics": {
-      "price": 7.362,
-      "day_change_pct": -1.45,
+      "price": 7.384,
+      "day_change_pct": 0.3,
       "historical_percentile": null,
-      "drawdown": -38.57,
-      "rsi14": 36.57,
-      "ma5": 7.469,
-      "ma10": 7.5104,
-      "ma20": 7.5899,
-      "ma60": 7.9533,
-      "ma120": 8.435,
-      "ma20_slope": 0.0006999999999992568,
-      "volatility": 0.01489406365843877,
-      "atr": 0.11713723769907286,
-      "volume_ratio": 0.8154571251420982
+      "drawdown": -38.39,
+      "rsi14": 37.97,
+      "ma5": 7.4338,
+      "ma10": 7.4846,
+      "ma20": 7.58,
+      "ma60": 7.9336,
+      "ma120": 8.4242,
+      "ma20_slope": -0.019899999999999807,
+      "volatility": 0.014769002449412677,
+      "atr": 0.11612743500628193,
+      "volume_ratio": 1.2010132639525553
     },
     "details": {
-      "trend": "neutral",
+      "trend": "weak",
       "position": null,
       "overheated": false,
       "insufficient_history": false,
-      "history_days": 1595,
+      "history_days": 1596,
       "holding": false,
       "holding_return": null,
       "parameters": {
@@ -264,10 +264,10 @@
       "fundamental_data_available": null,
       "strategy_version": "au9999_heat_cap6_v1",
       "signal_source": "上金所 Au99.99",
-      "signal_date": "2026-12-30",
-      "signal_price": 765.53,
+      "signal_date": "2026-12-31",
+      "signal_price": 768.36,
       "model_position": "半仓",
-      "actual_exposure": 0.48976993551028764,
+      "actual_exposure": 0.49069207533192416,
       "target_exposure": 0.5,
       "next_target_exposure": 0.5,
       "momentum_cap": 0.5,
@@ -361,35 +361,35 @@
     "name": "沪深300ETF",
     "asset_type": "broad_etf",
     "subtype": "沪深300",
-    "date": "2026-12-30",
+    "date": "2026-12-31",
     "status": "watch",
     "action": "观察",
     "reason": "价格或所选年限的估值历史不足、过旧，先观察。",
     "risk_level": "normal",
     "metrics": {
-      "price": 4.032,
-      "day_change_pct": 1.1,
+      "price": 4.067,
+      "day_change_pct": 0.87,
       "historical_percentile": null,
-      "drawdown": -20.8,
-      "rsi14": 45.73,
-      "ma5": 3.995,
-      "ma10": 4.0222,
-      "ma20": 4.0508,
-      "ma60": 4.116383333333333,
-      "ma120": 4.3906,
-      "ma20_slope": -0.03195000000000103,
-      "volatility": 0.010214983685765346,
-      "atr": 0.04857688887398637,
-      "volume_ratio": 0.7561397170327488,
+      "drawdown": -20.11,
+      "rsi14": 51.47,
+      "ma5": 4.0072,
+      "ma10": 4.022,
+      "ma20": 4.0478,
+      "ma60": 4.111016666666667,
+      "ma120": 4.3845,
+      "ma20_slope": -0.03739999999999988,
+      "volatility": 0.010241201006478911,
+      "atr": 0.04882139681155874,
+      "volume_ratio": 3.223950559630805,
       "valuation_percentile": null,
-      "ma80": 4.2282625000000005
+      "ma80": 4.22135
     },
     "details": {
       "trend": "weak",
       "position": null,
       "overheated": false,
       "insufficient_history": true,
-      "history_days": 3548,
+      "history_days": 3549,
       "holding": false,
       "holding_return": null,
       "parameters": {
@@ -444,7 +444,7 @@
           },
           "valuation_percentile": null,
           "insufficient_history": true,
-          "average": 4.2282625000000005,
+          "average": 4.22135,
           "strategy_presentation": {
             "title": "估值与趋势确认 · 3年估值参考",
             "method": "PE分位低于30%且收盘高于MA60时进入；持有至PE分位至少90%且收盘不高于MA80时退出。",
@@ -493,7 +493,7 @@
           },
           "valuation_percentile": null,
           "insufficient_history": true,
-          "average": 4.2282625000000005,
+          "average": 4.22135,
           "strategy_presentation": {
             "title": "估值与趋势确认 · 5年估值参考",
             "method": "PE分位低于30%且收盘高于MA60时进入；持有至PE分位至少90%且收盘不高于MA80时退出。",
@@ -542,7 +542,7 @@
           },
           "valuation_percentile": null,
           "insufficient_history": true,
-          "average": 4.2282625000000005,
+          "average": 4.22135,
           "strategy_presentation": {
             "title": "估值与趋势确认 · 10年估值参考",
             "method": "PE分位低于30%且收盘高于MA60时进入；持有至PE分位至少90%且收盘不高于MA80时退出。",
@@ -650,32 +650,32 @@
     "name": "中证500ETF",
     "asset_type": "broad_etf",
     "subtype": "中证500",
-    "date": "2026-12-30",
+    "date": "2026-12-31",
     "status": "watch",
     "action": "观察",
     "reason": "等待此前20个交易日内出现至少8%回落，并首次收盘突破MA16上沿。",
     "risk_level": "normal",
     "metrics": {
-      "price": 6.36,
-      "day_change_pct": 0.0,
+      "price": 6.491,
+      "day_change_pct": 2.06,
       "historical_percentile": null,
-      "drawdown": -29.68,
-      "rsi14": 43.43,
-      "ma5": 6.3774,
-      "ma10": 6.4533,
-      "ma20": 6.5001,
-      "ma60": 6.5649,
-      "ma120": 7.1903,
-      "ma20_slope": -0.0071499999999993236,
-      "volatility": 0.021087481453424588,
-      "atr": 0.1529194303151431,
-      "volume_ratio": 0.6665402739199109,
+      "drawdown": -28.24,
+      "rsi14": 50.61,
+      "ma5": 6.3862,
+      "ma10": 6.4439,
+      "ma20": 6.4927,
+      "ma60": 6.5518,
+      "ma120": 7.1744,
+      "ma20_slope": -0.042500000000001315,
+      "volatility": 0.021067454153351435,
+      "atr": 0.1541496621391236,
+      "volume_ratio": 1.0578842995340114,
       "valuation_percentile": null,
       "pb_percentile": null,
-      "ma16": 6.4985625,
+      "ma16": 6.4959999999999996,
       "high60": 7.282,
-      "ma16_upper": 6.628533750000001,
-      "ma16_lower": 6.36859125,
+      "ma16_upper": 6.62592,
+      "ma16_lower": 6.366079999999999,
       "prior_pullback_pct": 18.91514227642276
     },
     "details": {
@@ -683,7 +683,7 @@
       "position": null,
       "overheated": false,
       "insufficient_history": false,
-      "history_days": 2913,
+      "history_days": 3352,
       "holding": null,
       "holding_return": null,
       "parameters": {
@@ -774,15 +774,15 @@
       ],
       [
         "MA16",
-        "6.4986"
+        "6.496"
       ],
       [
         "买入上沿",
-        "6.6285"
+        "6.6259"
       ],
       [
         "退出下沿",
-        "6.3686"
+        "6.3661"
       ],
       [
         "近60日最高收盘",
@@ -823,17 +823,17 @@
       },
       {
         "condition": "MA16",
-        "result": "6.4986",
+        "result": "6.496",
         "met": null
       },
       {
         "condition": "买入上沿",
-        "result": "6.6285",
+        "result": "6.6259",
         "met": null
       },
       {
         "condition": "退出下沿",
-        "result": "6.3686",
+        "result": "6.3661",
         "met": null
       },
       {
@@ -868,27 +868,27 @@
     "name": "科创50ETF",
     "asset_type": "broad_etf",
     "subtype": "科创50",
-    "date": "2026-12-30",
+    "date": "2026-12-31",
     "status": "exit",
     "action": "退出",
     "reason": "收盘低于或等于MA16的98%，退出。",
     "risk_level": "normal",
     "metrics": {
-      "price": 1.29,
-      "day_change_pct": 0.08,
+      "price": 1.311,
+      "day_change_pct": 1.63,
       "historical_percentile": null,
-      "drawdown": -44.97,
-      "rsi14": 37.8,
-      "ma5": 1.3012,
-      "ma10": 1.3416,
-      "ma20": 1.3888,
-      "ma60": 1.3767,
-      "ma120": 1.5874,
-      "ma20_slope": -0.03004999999999991,
-      "volatility": 0.035796505355029686,
-      "atr": 0.05052889288510265,
-      "volume_ratio": 0.8086713622075005,
-      "ma16": 1.376625,
+      "drawdown": -44.07,
+      "rsi14": 41.63,
+      "ma5": 1.2962,
+      "ma10": 1.3311,
+      "ma20": 1.3814,
+      "ma60": 1.3729,
+      "ma120": 1.5805,
+      "ma20_slope": -0.04260000000000019,
+      "volatility": 0.0353712663629767,
+      "atr": 0.04942078799447463,
+      "volume_ratio": 0.8475259559644597,
+      "ma16": 1.367125,
       "valuation_percentile": null
     },
     "details": {
@@ -896,7 +896,7 @@
       "position": null,
       "overheated": false,
       "insufficient_history": false,
-      "history_days": 1487,
+      "history_days": 1488,
       "holding": false,
       "holding_return": null,
       "parameters": {
@@ -963,19 +963,19 @@
   {
     "symbol": "588170",
     "name": "半导体材料设备",
-    "date": "2026-12-30",
+    "date": "2026-12-31",
     "asset_type": "sector_etf",
     "status": "watch",
     "action": "观察",
     "reason": "等待新入场条件；已有持仓继续持有，不加仓。",
     "metrics": {
-      "ma_buy": 0.7617142857142857,
-      "ma_sell": 0.72775,
-      "upper": 0.7655228571428571,
-      "lower": 0.713195,
+      "ma_buy": 0.7544285714285716,
+      "ma_sell": 0.716,
+      "upper": 0.7582007142857143,
+      "lower": 0.70168,
       "prior_drop_pct": 16.125150421179303,
-      "weak_streak": 7,
-      "price": 0.701
+      "weak_streak": 0,
+      "price": 0.707
     },
     "details": {
       "strategy_mode": "sector_timing",
@@ -1004,22 +1004,22 @@
       "legacy": null,
       "data_warning": null,
       "entry_if_flat": false,
-      "exit_if_held": true,
+      "exit_if_held": false,
       "new_buy_event": false,
       "new_exit_event": false,
       "target_exposure": 0,
-      "theory_day": "2026-12-30",
+      "theory_day": "2026-12-31",
       "simulated_cooldown": 0,
       "actual_cooldown": 0,
       "sessions": [
-        "2026-12-21",
         "2026-12-22",
         "2026-12-23",
         "2026-12-24",
         "2026-12-25",
         "2026-12-28",
         "2026-12-29",
-        "2026-12-30"
+        "2026-12-30",
+        "2026-12-31"
       ],
       "strategy_presentation": {
         "title": "半导体材料设备 · 回落后趋势确认",
